@@ -100,8 +100,11 @@ header{display:flex;align-items:center;gap:10px}
 }
 .toast.show{opacity:1;transform:none}
 
-.board{display:flex;flex-direction:column;gap:6px;margin:0 auto;
+.arena{display:flex;align-items:flex-start;justify-content:center;gap:10px}
+.board{display:flex;flex-direction:column;gap:6px;margin:0 auto;min-width:0;
   width:min(100%,calc(var(--cols) * 64px + (var(--cols) - 1) * 6px));}
+.arena.vs .board{flex:1 1 auto;margin:0;
+  max-width:calc(var(--cols) * 64px + (var(--cols) - 1) * 6px);width:auto}
 .row{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:6px}
 .tile{
   aspect-ratio:1;touch-action:manipulation;display:grid;place-items:center;border-radius:8px;
@@ -150,6 +153,33 @@ header{display:flex;align-items:center;gap:10px}
 .key.no{background:var(--no);color:var(--no-fg)}
 .key svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
+/* zivy suboj */
+.opp{display:flex;flex-direction:column;gap:5px;flex:0 0 auto;
+  width:min(30%,calc(var(--cols) * 14px + (var(--cols) - 1) * 3px))}
+.opp .ohead{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  font-weight:600;text-align:center;line-height:1.25;min-height:2.4em}
+.opp .orows{display:flex;flex-direction:column;gap:3px}
+.opp .orow{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:3px}
+.opp .ocell{aspect-ratio:1;border-radius:3px;border:1px solid var(--line);background:transparent}
+.opp .ocell.ok{background:var(--ok);border-color:var(--ok)}
+.opp .ocell.near{background:var(--near);border-color:var(--near)}
+.opp .ocell.no{background:var(--no);border-color:var(--no)}
+.live{display:flex;flex-direction:column;gap:10px}
+.live .note{color:var(--muted);font-size:.8rem;margin:0;line-height:1.45}
+.live .lrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.live .lrow .btn{flex:1 1 auto}
+.code{font-family:var(--ff-tile);font-size:1rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  width:7.5em;flex:none;text-align:center;border:1px solid var(--line);border-radius:10px;padding:9px 10px;
+  background:var(--surface);color:var(--fg)}
+.bigcode{font-family:var(--ff-tile);font-size:2rem;font-weight:700;letter-spacing:.24em;text-align:center;
+  text-transform:uppercase;padding:2px 0 0}
+.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:7px;vertical-align:middle}
+.live .dot.on{background:var(--ok)}
+.live .dot.wait{background:var(--near);animation:blink 1.1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live .dot.wait{animation:none}}
+.endcard .vs{font-weight:600;color:var(--fg)}
+
 .endcard{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
 .endcard .word{font-family:var(--ff-tile);font-size:1.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .endcard .note{color:var(--muted);font-size:.85rem}
@@ -185,6 +215,7 @@ footer{color:var(--muted);font-size:.72rem;text-align:center;padding-bottom:4px}
       <span class="sub" id="ctxLabel"></span>
     </div>
     <button class="iconbtn" id="btnHelp" title="Ako sa to hrá" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.5.2-.7.6-.7 1.1v.5"/><path d="M12 17h.01"/></svg></button>
+    <button class="iconbtn" id="btnLive" title="Živý súboj" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17.5" cy="7" r="2.5"/><path d="M15 13.3A4.6 4.6 0 0 1 21.5 17"/></svg></button>
     <button class="iconbtn" id="btnStats" title="Štatistiky" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 19V11"/><path d="M12 19V5"/><path d="M19 19v-6"/></svg></button>
     <button class="iconbtn" id="btnSet" title="Nastavenia" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></button>
     <button class="iconbtn" id="btnTheme" title="Svetlo / tma"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
@@ -209,12 +240,16 @@ footer{color:var(--muted);font-size:.72rem;text-align:center;padding-bottom:4px}
     </div>
   </section>
 
+  <section class="panel live" id="livePanel" hidden></section>
   <section class="panel" id="statsPanel" hidden></section>
   <section class="panel help" id="helpPanel" hidden></section>
 
   <div class="toastwrap"><div class="toast" id="toast"></div></div>
 
-  <div class="board" id="board"></div>
+  <div class="arena" id="arena">
+    <div class="board" id="board"></div>
+    <div class="opp" id="opp" hidden></div>
+  </div>
 
   <section class="panel endcard" id="endPanel" hidden></section>
 
@@ -1942,8 +1977,8 @@ function newGame(opts){
     const dl = opts.word.length;
     G = { lang: lang, mode: mode, len: dl, answer: opts.word, rows: TRIES[dl],
           guesses: [], cells: new Array(dl).fill(''), cursor: 0, status: 'play',
-          letters: {}, left: 0, total: 0, duel: true };
-    render(); renderKb(); $('endPanel').hidden = true; updateCtx();
+          letters: {}, left: 0, total: 0, duel: !opts.live, live: !!opts.live };
+    render(); renderKb(); $('endPanel').hidden = true; updateCtx(); renderOpp();
     return;
   }
   const avail = availableLengths(lang, mode);
@@ -1965,6 +2000,7 @@ function newGame(opts){
     total: pick.total
   };
   if (pick.wrapped && !opts.silent) toast('Balík slov sa minul, začínam odznova');
+  renderOpp();
   render();
   renderKb();
   $('endPanel').hidden = true;
@@ -2052,8 +2088,11 @@ function toast(msg){
 
 function updateCtx(){
   const p = PACKS[G.lang];
-  $('ctxLabel').textContent = (G.duel ? 'Súboj · ' : '') + p.label + ' · ' + p.modes[G.mode].label + ' · ' + G.len + ' písmen';
-  $('poolInfo').textContent = G.duel
+  $('ctxLabel').textContent = (G.live ? 'Živý súboj · ' : G.duel ? 'Súboj · ' : '') +
+    p.label + ' · ' + p.modes[G.mode].label + ' · ' + G.len + ' písmen';
+  $('poolInfo').textContent = G.live
+    ? 'Živý súboj · izba ' + L.code
+    : G.duel
     ? 'Súboj: rovnaké slovo, aké dostal súper'
     : 'V tomto balíku ešte nepoužitých slov: ' + G.left + ' z ' + G.total;
 }
@@ -2125,6 +2164,7 @@ function submit(){
   }
   const res = score(guess, G.answer);
   G.guesses.push({ word: guess, res });
+  if (G.live) liveSend({ t:'row', p: res.map(r => PAT[r]).join('') });
   G.cells = new Array(G.len).fill('');
   G.cursor = 0;
   row.classList.remove('active');
@@ -2176,28 +2216,46 @@ function finish(won){
     stats.streak = 0;
   }
   store.set('stats', stats);
+  if (G.live){
+    L.mine = { win: won, tries: G.guesses.length };
+    liveSend({ t:'end', win: won, tries: G.guesses.length });
+  }
+  renderEnd();
+  updateCtx();
+}
+
+function renderEnd(){
+  if (!G || G.status === 'play') return;
+  const won = G.status === 'won';
   const p = $('endPanel');
   p.hidden = false;
-  p.innerHTML =
-    '<div class="word">' + G.answer + '</div>' +
-    '<div class="note">' + (won
+  let html = '<div class="word">' + G.answer + '</div>';
+  if (G.live) html += '<div class="note vs">' + liveVerdict() + '</div>';
+  html += '<div class="note">' + (won
       ? 'Trafené na ' + G.guesses.length + '. pokus.'
       : 'Nevyšlo. Séria výhier sa vynulovala.') + '</div>' +
     '<div class="btnrow">' +
-      '<button class="btn primary" id="btnNext">Ďalšie slovo</button>' +
+      (G.live
+        ? (L.host
+            ? '<button class="btn primary" id="btnAgain">Odveta</button>'
+            : '<button class="btn" id="btnAgain" disabled style="opacity:.5">Odvetu púšťa zakladateľ</button>')
+        : '<button class="btn primary" id="btnNext">Ďalšie slovo</button>') +
       '<button class="btn" id="btnShare">Skopírovať výsledok</button>' +
-      '<button class="btn" id="btnDuel">Vyzvať kamaráta</button>' +
+      (G.live ? '' : '<button class="btn" id="btnDuel">Vyzvať kamaráta</button>') +
+      (G.live ? '<button class="btn" id="btnQuit">Ukončiť súboj</button>' : '') +
     '</div>';
-  $('btnNext').onclick = () => { clearHash(); newGame(); };
+  p.innerHTML = html;
+  if ($('btnNext')) $('btnNext').onclick = () => { clearHash(); newGame(); };
   $('btnShare').onclick = shareResult;
-  $('btnDuel').onclick = () => copyText(duelLink(G.lang, G.mode, G.answer),
+  if ($('btnDuel')) $('btnDuel').onclick = () => copyText(duelLink(G.lang, G.mode, G.answer),
     'Odkaz na súboj je v schránke, pošli ho súperovi');
-  updateCtx();
+  if ($('btnQuit')) $('btnQuit').onclick = () => { liveClose('Súboj ukončený'); newGame(); };
+  if ($('btnAgain') && L.host) $('btnAgain').onclick = liveAgain;
 }
 
 function shareResult(){
   const mark = { ok:'🟩', near:'🟨', no:'⬛' };
-  const head = (G.duel ? 'Slovo, súboj · ' : 'Slovo · ') + PACKS[G.lang].label + ' · ' +
+  const head = (G.live ? 'Slovo, živý súboj · ' : G.duel ? 'Slovo, súboj · ' : 'Slovo · ') + PACKS[G.lang].label + ' · ' +
     PACKS[G.lang].modes[G.mode].label + ' · ' + G.len + ' písmen · ' +
     (G.status === 'won' ? G.guesses.length : 'X') + '/' + G.rows;
   const grid = G.guesses.map(g => g.res.map(r => mark[r]).join('')).join('\n');
@@ -2281,23 +2339,26 @@ $('helpPanel').innerHTML =
   '<p><b>Zelená</b> – písmeno sedí aj na pozícii. <b>Žltá</b> – písmeno v slove je, ale inde. <b>Sivá</b> – v slove nie je.</p>' +
   '<p>Diakritika sa ignoruje — slová aj tipy sa píšu bez nej, stačí základná abeceda. Jazyk, mód a dĺžku prepneš v nastaveniach. V rámci balíka sa slovo nezopakuje, kým sa neminú všetky. Tipovať sa dajú len slová zo slovníka: slovenský má 196-tisíc tvarov, anglický 147-tisíc, východniarčina berie aj spisovnú slovenčinu. Kto chce hádať čokoľvek, vypne si to v nastaveniach.</p>' +
   '<p>Písať sa dá kamkoľvek: ťukni na políčko a píše sa odtiaľ, šípky posúvajú kurzor. Tlačidlo <b>Doplniť</b> dosadí písmená, ktoré už máš isté (zelené), tak ako v krížovke.</p>' +
-  '<p>Po dohratí vieš kamaráta vyzvať: tlačidlo <b>Vyzvať kamaráta</b> skopíruje odkaz na to isté slovo, a kto ho otvorí, háda presne ten istý tip. Výsledok si porovnáte cez <b>Skopírovať výsledok</b>.</p>' +
+  '<p><b>Živý súboj</b> (ikona dvoch ľudí hore): jeden založí izbu a pošle kód alebo odkaz, druhý sa pripojí. Obaja potom hádajú to isté slovo naraz a vedľa vlastnej mriežky vidia tú súperovu — len farby, nie písmená. Kto to má na menej pokusov, vyhral. Odvetu púšťa ten, kto izbu založil.</p>' +
+  '<p>Keď je súper mimo, po dohratí ho vieš vyzvať aj naslepo: tlačidlo <b>Vyzvať kamaráta</b> skopíruje odkaz na to isté slovo, a kto ho otvorí, háda presne ten istý tip. Výsledok si porovnáte cez <b>Skopírovať výsledok</b>.</p>' +
   '<p>Na telefóne sa hra dá pridať na plochu (Safari: Zdieľať → Pridať na plochu, Chrome: menu → Pridať na plochu) a potom funguje aj bez signálu.</p>' +
   '<p>Počet pokusov: 6 pre 4 a 5 písmen, 7 pre 6 a 7 písmen, 8 pre osempísmenové slová.</p>';
 
 /* ---------- ovladanie ---------- */
 function togglePanel(id, btn){
   const el = $(id), willShow = el.hidden;
-  ['setPanel','statsPanel','helpPanel'].forEach(x => $(x).hidden = true);
-  ['btnSet','btnStats','btnHelp'].forEach(x => $(x).setAttribute('aria-pressed','false'));
+  ['setPanel','statsPanel','helpPanel','livePanel'].forEach(x => $(x).hidden = true);
+  ['btnSet','btnStats','btnHelp','btnLive'].forEach(x => $(x).setAttribute('aria-pressed','false'));
   if (willShow){
     if (id === 'statsPanel') renderStats();
+    if (id === 'livePanel') renderLive();
     el.hidden = false; btn.setAttribute('aria-pressed','true');
   }
 }
 $('btnSet').onclick = e => togglePanel('setPanel', e.currentTarget);
 $('btnStats').onclick = e => togglePanel('statsPanel', e.currentTarget);
 $('btnHelp').onclick = e => togglePanel('helpPanel', e.currentTarget);
+$('btnLive').onclick = e => togglePanel('livePanel', e.currentTarget);
 $('btnTheme').onclick = () => {
   const cur = document.documentElement.getAttribute('data-theme');
   const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -2338,6 +2399,7 @@ $('kb').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (e.key === 'Enter'){ e.preventDefault(); submit(); return; }
   if (e.key === 'Backspace'){ e.preventDefault(); backspace(); return; }
   if (e.key === 'ArrowLeft'){ e.preventDefault(); moveCursor(-1); return; }
@@ -2345,6 +2407,281 @@ document.addEventListener('keydown', e => {
   const ch = strip(e.key);
   if (ch.length === 1 && ch >= 'a' && ch <= 'z'){ e.preventDefault(); typeLetter(ch); }
 });
+
+/* ---------- zivy suboj ----------
+   Dvaja hraci, to iste slovo, naraz. Relay bezi na Cloudflare Worker:
+   drzi len dvojicu websocketov a nastavenie izby, o hre nevie nic.
+   Hra sa vyhodnocuje na kazdom zariadeni zvlast, posielaju sa len farby. */
+const LIVE_HOST = 'slovo-duel.jhonnnnnny.workers.dev';
+const ROOMABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PAT = { ok:'o', near:'n', no:'x' };
+const UNPAT = { o:'ok', n:'near', x:'no' };
+const JOIN = 'z-';
+const L = { ws:null, code:'', host:false, status:'off',
+            peer:false, rows:[], mine:null, theirs:null, ping:null, bye:false };
+
+function liveHost(){
+  let h = LIVE_HOST;
+  try { h = localStorage.getItem('slovo.live') || h; } catch(e){}
+  const m = location.search.match(/[?&]live=([^&]+)/);
+  if (m) h = decodeURIComponent(m[1]);
+  return h;
+}
+function liveWs(code){
+  const h = liveHost();
+  const local = /^(localhost|127\.|\[::1\])/.test(h);
+  return (local ? 'ws://' : 'wss://') + h + '/r/' + code;
+}
+function roomCode(){
+  let c = '';
+  const b = new Uint8Array(4);
+  (window.crypto || window.msCrypto).getRandomValues(b);
+  for (let i=0;i<4;i++) c += ROOMABC[b[i] % ROOMABC.length];
+  return c;
+}
+function joinLink(code){
+  const base = (window.top === window.self) ? location.origin + location.pathname : SITE;
+  return base + '#' + JOIN + code;
+}
+function readJoin(hash){
+  const h = (hash || '').replace(/^#/, '');
+  if (h.indexOf(JOIN) !== 0) return null;
+  const c = h.slice(JOIN.length).toUpperCase();
+  return /^[A-Z0-9]{4}$/.test(c) ? c : null;
+}
+function livePickWord(){
+  const avail = availableLengths(settings.lang, settings.mode);
+  if (!avail.length) return null;
+  let len = settings.len;
+  if (len === 'random' || avail.indexOf(len) < 0) len = avail[Math.floor(Math.random()*avail.length)];
+  const pick = pickWord(settings.lang, settings.mode, len);
+  return pick ? pick.word : null;
+}
+
+function liveSend(msg){
+  if (L.ws && L.ws.readyState === 1){
+    try { L.ws.send(JSON.stringify(msg)); } catch(e){}
+  }
+}
+function liveClose(msg){
+  L.bye = true;
+  clearInterval(L.ping); L.ping = null;
+  if (L.ws){ try { L.ws.close(); } catch(e){} }
+  L.ws = null; L.status = 'off'; L.peer = false; L.code = '';
+  L.rows = []; L.mine = null; L.theirs = null;
+  if (G) G.live = false;
+  renderOpp(); renderLive(); updateCtx(); renderEnd();
+  if (msg) toast(msg);
+}
+
+function liveConnect(code, asHost){
+  if (L.ws){ L.bye = true; try { L.ws.close(); } catch(e){} }
+  L.bye = false;
+  L.code = code; L.host = asHost; L.status = 'connecting';
+  L.peer = false; L.rows = []; L.mine = null; L.theirs = null;
+  renderLive();
+
+  let ws;
+  try { ws = new WebSocket(liveWs(code)); }
+  catch(e){ L.status = 'lost'; renderLive(); return; }
+  L.ws = ws;
+
+  ws.onopen = () => {
+    clearInterval(L.ping);
+    L.ping = setInterval(() => liveSend({ t:'ping' }), 25000);
+  };
+  ws.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+    liveMessage(m);
+  };
+  ws.onclose = () => {
+    clearInterval(L.ping); L.ping = null;
+    if (L.bye || L.status === 'off') return;
+    L.status = 'lost'; L.peer = false;
+    renderLive(); renderOpp();
+    toast('Spojenie so súperom spadlo');
+  };
+  ws.onerror = () => {};
+}
+
+function liveMessage(m){
+  if (m.t === 'full'){
+    L.bye = true; L.status = 'off'; L.code = '';
+    renderLive(); toast('V tejto izbe už hrajú dvaja');
+    return;
+  }
+  if (m.t === 'hello'){
+    if (L.host){
+      const w = livePickWord();
+      if (!w){ liveClose('V tomto balíku nie je z čoho vybrať'); return; }
+      liveSend({ t:'cfg', lang: settings.lang, mode: settings.mode,
+                 len: w.length, word: w, rows: TRIES[w.length] });
+      L.status = 'wait';
+      startLiveGame(w);
+    } else if (m.cfg){
+      liveStartFromCfg(m.cfg);
+    } else {
+      L.status = 'wait';
+    }
+    renderLive();
+    return;
+  }
+  if (m.t === 'peer'){
+    const wasAlone = !L.peer;
+    L.peer = true;
+    if (!L.host && m.cfg && (!G || !G.live)) liveStartFromCfg(m.cfg);
+    L.status = 'ready';
+    renderLive(); renderOpp();
+    if (wasAlone){
+      toast('Súper je v hre');
+      $('livePanel').hidden = true;
+      $('btnLive').setAttribute('aria-pressed','false');
+    }
+    return;
+  }
+  if (m.t === 'left'){
+    L.peer = false; L.status = 'wait';
+    renderLive(); renderOpp(); renderEnd();
+    toast('Súper odišiel');
+    return;
+  }
+  if (m.t === 'orow'){
+    if (typeof m.p === 'string') L.rows.push(m.p);
+    renderOpp();
+    return;
+  }
+  if (m.t === 'oend'){
+    L.theirs = { win: !!m.win, tries: m.tries | 0 };
+    renderOpp();
+    if (G && G.status === 'play') toast(m.win ? 'Súper to má. Doťahuj.' : 'Súperovi to nevyšlo.');
+    renderEnd();
+    return;
+  }
+  if (m.t === 'oagain'){
+    if (typeof m.word === 'string' && /^[a-z]{4,8}$/.test(m.word)){
+      if (m.lang && PACKS[m.lang]){
+        settings.lang = m.lang;
+        if (m.mode && PACKS[m.lang].modes[m.mode]) settings.mode = m.mode;
+        saveSettings(); renderSettings();
+      }
+      startLiveGame(m.word);
+      toast('Odveta');
+    }
+    return;
+  }
+}
+
+function liveStartFromCfg(cfg){
+  if (!cfg || !/^[a-z]{4,8}$/.test(cfg.word || '')) return;
+  if (PACKS[cfg.lang]){
+    settings.lang = cfg.lang;
+    if (PACKS[cfg.lang].modes[cfg.mode]) settings.mode = cfg.mode;
+    saveSettings(); renderSettings();
+  }
+  startLiveGame(cfg.word);
+}
+function startLiveGame(word){
+  L.rows = []; L.mine = null; L.theirs = null;
+  clearHash();
+  newGame({ word: word, live: true });
+}
+function liveAgain(){
+  const w = livePickWord();
+  if (!w){ toast('V tomto balíku nie je z čoho vybrať'); return; }
+  liveSend({ t:'again', word: w, lang: settings.lang, mode: settings.mode });
+  startLiveGame(w);
+}
+
+function liveVerdict(){
+  const a = L.mine, b = L.theirs;
+  if (!a) return '';
+  if (!b) return L.peer ? 'Čakám, ako to dopadne súperovi…' : 'Súper tu už nie je.';
+  if (a.win && b.win){
+    if (a.tries < b.tries) return 'Vyhral si, mal si to na ' + a.tries + '. pokus.';
+    if (a.tries > b.tries) return 'Prehral si, súper to mal na ' + b.tries + '. pokus.';
+    return 'Remíza, obaja na ' + a.tries + '. pokus.';
+  }
+  if (a.win) return 'Vyhral si, súperovi to nevyšlo.';
+  if (b.win) return 'Prehral si, súper to trafil.';
+  return 'Remíza, nedal to ani jeden.';
+}
+
+function renderOpp(){
+  const el = $('opp'), arena = $('arena');
+  if (!G || !G.live || !L.peer){
+    el.hidden = true; el.innerHTML = ''; arena.classList.remove('vs'); return;
+  }
+  el.hidden = false; arena.classList.add('vs');
+  el.style.setProperty('--cols', G.len);
+  const rows = L.rows.map(p =>
+    '<div class="orow">' + p.split('').map(ch =>
+      '<div class="ocell ' + (UNPAT[ch] || '') + '"></div>').join('') + '</div>').join('');
+  const blanks = Math.max(0, G.rows - L.rows.length);
+  let empty = '';
+  for (let i=0;i<blanks;i++){
+    empty += '<div class="orow">' + new Array(G.len + 1).join('<div class="ocell"></div>') + '</div>';
+  }
+  const head = L.theirs
+    ? (L.theirs.win ? 'Súper trafil na ' + L.theirs.tries + '. pokus' : 'Súperovi to nevyšlo')
+    : 'Súper · ' + L.rows.length + '/' + G.rows;
+  el.innerHTML = '<div class="ohead">' + head + '</div><div class="orows">' + rows + empty + '</div>';
+}
+
+function renderLive(){
+  const p = $('livePanel');
+  const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  let html = '';
+  if (L.status === 'off'){
+    html =
+      '<p class="note">Dvaja hráči, to isté slovo, naraz. Jeden založí izbu a pošle kód alebo odkaz, druhý sa pripojí. Vidíte si navzájom farby, nie písmená.</p>' +
+      '<div class="lrow"><button class="btn primary" id="lvNew">Založiť izbu</button></div>' +
+      '<div class="lrow">' +
+        '<input class="code" id="lvCode" maxlength="4" placeholder="KÓD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text">' +
+        '<button class="btn" id="lvJoin">Pripojiť sa</button>' +
+      '</div>';
+  } else if (L.status === 'connecting'){
+    html = '<p class="note"><span class="dot wait"></span>Pripájam sa do izby ' + esc(L.code) + '…</p>' +
+      '<div class="lrow"><button class="btn" id="lvStop">Zrušiť</button></div>';
+  } else if (L.status === 'wait'){
+    html = '<div class="bigcode">' + esc(L.code) + '</div>' +
+      '<p class="note"><span class="dot wait"></span>' +
+      (L.host ? 'Čakám na súpera. Medzitým môžeš hádať, pokusy sa počítajú.'
+              : 'Súper tu nie je. Keď sa vráti, pokračujete.') + '</p>' +
+      '<div class="lrow">' +
+        '<button class="btn primary" id="lvLink">Skopírovať odkaz</button>' +
+        '<button class="btn" id="lvCopy">Skopírovať kód</button>' +
+        '<button class="btn" id="lvStop">Ukončiť</button>' +
+      '</div>';
+  } else if (L.status === 'ready'){
+    html = '<p class="note"><span class="dot on"></span>Súper je v hre. Izba ' + esc(L.code) + '.</p>' +
+      '<div class="lrow">' +
+        '<button class="btn" id="lvLink">Skopírovať odkaz</button>' +
+        '<button class="btn" id="lvStop">Ukončiť súboj</button>' +
+      '</div>';
+  } else {
+    html = '<p class="note">Spojenie spadlo. Izba ' + esc(L.code) + ' stále existuje, skús znova.</p>' +
+      '<div class="lrow">' +
+        '<button class="btn primary" id="lvRetry">Skúsiť znova</button>' +
+        '<button class="btn" id="lvStop">Ukončiť</button>' +
+      '</div>';
+  }
+  p.innerHTML = html;
+
+  if ($('lvNew')) $('lvNew').onclick = () => liveConnect(roomCode(), true);
+  if ($('lvJoin')) $('lvJoin').onclick = () => {
+    const v = ($('lvCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if (v.length !== 4){ toast('Kód má štyri znaky'); return; }
+    liveConnect(v, false);
+  };
+  if ($('lvCode')){
+    $('lvCode').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); };
+    $('lvCode').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); $('lvJoin').click(); } };
+  }
+  if ($('lvLink')) $('lvLink').onclick = () => copyText(joinLink(L.code), 'Odkaz na izbu je v schránke');
+  if ($('lvCopy')) $('lvCopy').onclick = () => copyText(L.code, 'Kód je v schránke');
+  if ($('lvStop')) $('lvStop').onclick = () => { liveClose('Súboj ukončený'); if (G && !G.live && G.status !== 'play') newGame(); };
+  if ($('lvRetry')) $('lvRetry').onclick = () => liveConnect(L.code, false);
+}
 
 /* ---------- start ---------- */
 function startDuel(d){
@@ -2354,11 +2691,27 @@ function startDuel(d){
   toast('Súboj: hádaš rovnaké slovo ako súper');
 }
 window.addEventListener('hashchange', () => {
+  const room = readJoin(location.hash);
+  if (room){
+    clearHash();
+    $('livePanel').hidden = false;
+    $('btnLive').setAttribute('aria-pressed','true');
+    liveConnect(room, false);
+    return;
+  }
   const d = readDuel(location.hash);
   if (d) startDuel(d);
 });
 function boot(saved){
   renderSettings();
+  const room = readJoin(location.hash);
+  if (room){
+    $('livePanel').hidden = false;
+    $('btnLive').setAttribute('aria-pressed','true');
+    newGame({ silent:true });
+    liveConnect(room, false);
+    return;
+  }
   const duel = readDuel(location.hash);
   if (duel){ startDuel(duel); return; }
   if (saved && saved.G && saved.G.status === 'play' && Array.isArray(saved.G.cells)){

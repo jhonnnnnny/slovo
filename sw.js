@@ -1,6 +1,6 @@
 /* Slovo: offline cache. Stranka sa berie najprv zo siete (nech sa nova verzia
    prejavi hned), slovniky a ikony najprv z cache, lebo su velke a nemenia sa. */
-const CACHE = 'slovo-v2';
+const CACHE = 'slovo-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 /* vsade fetch s cache: 'no-cache', aby si prehliadac nevytiahol starsiu kopiu
