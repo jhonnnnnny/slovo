@@ -11,6 +11,13 @@ img{max-width:100%}
 </style>
 <title>Slovo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Slovo">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1217" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 /* Layout: one column, stacked - hlavicka / nastavenia / mriezka / klavesnica. Vsetko sa zmesti na jednu obrazovku. */
@@ -1848,6 +1855,42 @@ for (const [lang, pack] of Object.entries(PACKS)) {
   });
 }
 
+/* ---------- suboj cez odkaz ----------
+   Slovo sa zabali do adresy, aby ho sulad dvoch hracov nestal ziadny server.
+   Nie je to sifra, len aby sa odpoved nedala precitat priamo z odkazu. */
+const DUEL = 'v-';
+const SITE = 'https://jhonnnnnny.github.io/slovo/';
+function mask(t){
+  let o = '';
+  for (let i=0;i<t.length;i++) o += String.fromCharCode(t.charCodeAt(i) ^ (7 + (i % 11)));
+  return o;
+}
+function duelLink(lang, mode, word){
+  const code = btoa(mask(lang + '.' + mode + '.' + word))
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const base = (window.top === window.self)
+    ? location.origin + location.pathname
+    : SITE;
+  return base + '#' + DUEL + code;
+}
+function readDuel(hash){
+  const h = (hash || '').replace(/^#/, '');
+  if (h.indexOf(DUEL) !== 0) return null;
+  try {
+    const raw = mask(atob(h.slice(DUEL.length).replace(/-/g,'+').replace(/_/g,'/')));
+    const part = raw.split('.');
+    if (part.length !== 3) return null;
+    const lang = part[0], word = part[2];
+    if (!PACKS[lang] || !/^[a-z]{4,8}$/.test(word)) return null;
+    const mode = PACKS[lang].modes[part[1]] ? part[1] : Object.keys(PACKS[lang].modes)[0];
+    return { lang: lang, mode: mode, word: word };
+  } catch(e){ return null; }
+}
+function clearHash(){
+  try { history.replaceState(null, '', location.pathname + location.search); }
+  catch(e){ location.hash = ''; }
+}
+
 /* ---------- ulozenie ---------- */
 /* slovnik na overenie tipu: 200k slov vedla stranky, dotiahne sa na pozadi */
 const BIGFILE = { sk:'sk.txt', vych:'sk.txt', en:'en.txt' };
@@ -1906,6 +1949,14 @@ function newGame(opts){
   opts = opts || {};
   const lang = settings.lang, mode = settings.mode;
   loadBig(lang);
+  if (opts.word){
+    const dl = opts.word.length;
+    G = { lang: lang, mode: mode, len: dl, answer: opts.word, rows: TRIES[dl],
+          guesses: [], cells: new Array(dl).fill(''), cursor: 0, status: 'play',
+          letters: {}, left: 0, total: 0, duel: true };
+    render(); renderKb(); $('endPanel').hidden = true; updateCtx();
+    return;
+  }
   const avail = availableLengths(lang, mode);
   if (!avail.length) return;
   let len = settings.len;
@@ -2012,8 +2063,10 @@ function toast(msg){
 
 function updateCtx(){
   const p = PACKS[G.lang];
-  $('ctxLabel').textContent = p.label + ' · ' + p.modes[G.mode].label + ' · ' + G.len + ' písmen';
-  $('poolInfo').textContent = 'V tomto balíku ešte nepoužitých slov: ' + G.left + ' z ' + G.total;
+  $('ctxLabel').textContent = (G.duel ? 'Súboj · ' : '') + p.label + ' · ' + p.modes[G.mode].label + ' · ' + G.len + ' písmen';
+  $('poolInfo').textContent = G.duel
+    ? 'Súboj: rovnaké slovo, aké dostal súper'
+    : 'V tomto balíku ešte nepoužitých slov: ' + G.left + ' z ' + G.total;
 }
 
 /* ---------- vstup ---------- */
@@ -2144,19 +2197,25 @@ function finish(won){
     '<div class="btnrow">' +
       '<button class="btn primary" id="btnNext">Ďalšie slovo</button>' +
       '<button class="btn" id="btnShare">Skopírovať výsledok</button>' +
+      '<button class="btn" id="btnDuel">Vyzvať kamaráta</button>' +
     '</div>';
-  $('btnNext').onclick = () => newGame();
+  $('btnNext').onclick = () => { clearHash(); newGame(); };
   $('btnShare').onclick = shareResult;
+  $('btnDuel').onclick = () => copyText(duelLink(G.lang, G.mode, G.answer),
+    'Odkaz na súboj je v schránke, pošli ho súperovi');
   updateCtx();
 }
 
 function shareResult(){
   const mark = { ok:'🟩', near:'🟨', no:'⬛' };
-  const head = 'Slovo · ' + PACKS[G.lang].label + ' · ' + PACKS[G.lang].modes[G.mode].label +
-    ' · ' + G.len + ' písmen · ' + (G.status === 'won' ? G.guesses.length : 'X') + '/' + G.rows;
+  const head = (G.duel ? 'Slovo, súboj · ' : 'Slovo · ') + PACKS[G.lang].label + ' · ' +
+    PACKS[G.lang].modes[G.mode].label + ' · ' + G.len + ' písmen · ' +
+    (G.status === 'won' ? G.guesses.length : 'X') + '/' + G.rows;
   const grid = G.guesses.map(g => g.res.map(r => mark[r]).join('')).join('\n');
-  const text = head + '\n' + grid;
-  const done = () => toast('Skopírované');
+  copyText(head + '\n' + grid, 'Skopírované');
+}
+function copyText(text, msg){
+  const done = () => toast(msg);
   try {
     navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
   } catch(e){ fallbackCopy(text, done); }
@@ -2233,6 +2292,8 @@ $('helpPanel').innerHTML =
   '<p><b>Zelená</b> – písmeno sedí aj na pozícii. <b>Žltá</b> – písmeno v slove je, ale inde. <b>Sivá</b> – v slove nie je.</p>' +
   '<p>Diakritika sa ignoruje — slová aj tipy sa píšu bez nej, stačí základná abeceda. Jazyk, mód a dĺžku prepneš v nastaveniach. V rámci balíka sa slovo nezopakuje, kým sa neminú všetky. Tipovať sa dajú len slová zo slovníka: slovenský má 196-tisíc tvarov, anglický 147-tisíc, východniarčina berie aj spisovnú slovenčinu. Kto chce hádať čokoľvek, vypne si to v nastaveniach.</p>' +
   '<p>Písať sa dá kamkoľvek: ťukni na políčko a píše sa odtiaľ, šípky posúvajú kurzor. Tlačidlo <b>Doplniť</b> dosadí písmená, ktoré už máš isté (zelené), tak ako v krížovke.</p>' +
+  '<p>Po dohratí vieš kamaráta vyzvať: tlačidlo <b>Vyzvať kamaráta</b> skopíruje odkaz na to isté slovo, a kto ho otvorí, háda presne ten istý tip. Výsledok si porovnáte cez <b>Skopírovať výsledok</b>.</p>' +
+  '<p>Na telefóne sa hra dá pridať na plochu (Safari: Zdieľať → Pridať na plochu, Chrome: menu → Pridať na plochu) a potom funguje aj bez signálu.</p>' +
   '<p>Počet pokusov: 6 pre 4 a 5 písmen, 7 pre 6 a 7 písmen, 8 pre osempísmenové slová.</p>';
 
 /* ---------- ovladanie ---------- */
@@ -2297,8 +2358,20 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- start ---------- */
+function startDuel(d){
+  settings.lang = d.lang; settings.mode = d.mode; settings.len = d.word.length;
+  saveSettings(); renderSettings();
+  newGame({ word: d.word });
+  toast('Súboj: hádaš rovnaké slovo ako súper');
+}
+window.addEventListener('hashchange', () => {
+  const d = readDuel(location.hash);
+  if (d) startDuel(d);
+});
 function boot(saved){
   renderSettings();
+  const duel = readDuel(location.hash);
+  if (duel){ startDuel(duel); return; }
   if (saved && saved.G && saved.G.status === 'play' && Array.isArray(saved.G.cells)){
     G = saved.G;
     render(); renderKb(); updateCtx();
@@ -2306,6 +2379,13 @@ function boot(saved){
     newGame({ silent:true });
   }
 }
+/* offline a appka na plochu; v ramci artifactu sa servisny worker nepusta */
+if ('serviceWorker' in navigator && window.top === window.self && location.protocol === 'https:'){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
 if (window.claude && window.claude.hot){
   window.claude.hot.snapshot(() => ({ G }));
   window.claude.hot.ready ? window.claude.hot.ready(boot) : boot(window.claude.hot.data);
