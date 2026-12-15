@@ -16,7 +16,7 @@ Hádané slová sú priamo v `index.html` v objekte `PACKS`: bez diakritiky, len
 
 ## Živý súboj
 
-`server/` je Cloudflare Worker s Durable Objектom: jedna izba = jeden objekt,
+`server/` je Cloudflare Worker s Durable Objectom: jedna izba = jeden objekt,
 drží dvojicu websocketov a nastavenie izby (jazyk, mód, slovo). O hre nevie nič,
 vyhodnocuje sa na každom zariadení zvlášť, posielajú sa len farby riadkov.
 

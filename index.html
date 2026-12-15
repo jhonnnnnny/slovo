@@ -2429,7 +2429,7 @@ const PAT = { ok:'o', near:'n', no:'x' };
 const UNPAT = { o:'ok', n:'near', x:'no' };
 const JOIN = 'z-';
 const L = { ws:null, code:'', host:false, status:'off',
-            peer:false, rows:[], mine:null, theirs:null, ping:null, bye:false };
+            peer:false, rows:[], mine:null, theirs:null, ping:null, bye:false, opened:false };
 
 function liveHost(){
   let h = LIVE_HOST;
@@ -2489,7 +2489,7 @@ function liveConnect(code, asHost){
   if (L.ws){ L.bye = true; try { L.ws.close(); } catch(e){} }
   L.bye = false;
   L.code = code; L.host = asHost; L.status = 'connecting';
-  L.peer = false; L.rows = []; L.mine = null; L.theirs = null;
+  L.peer = false; L.rows = []; L.mine = null; L.theirs = null; L.opened = false;
   renderLive();
 
   let ws;
@@ -2498,6 +2498,7 @@ function liveConnect(code, asHost){
   L.ws = ws;
 
   ws.onopen = () => {
+    L.opened = true;
     clearInterval(L.ping);
     L.ping = setInterval(() => liveSend({ t:'ping' }), 25000);
   };
@@ -2508,9 +2509,9 @@ function liveConnect(code, asHost){
   ws.onclose = () => {
     clearInterval(L.ping); L.ping = null;
     if (L.bye || L.status === 'off') return;
-    L.status = 'lost'; L.peer = false;
+    L.status = L.opened ? 'lost' : 'down'; L.peer = false;
     renderLive(); renderOpp();
-    toast('Spojenie so súperom spadlo');
+    toast(L.opened ? 'Spojenie so súperom spadlo' : 'Server pre živé súboje neodpovedá');
   };
   ws.onerror = () => {};
 }
@@ -2669,6 +2670,12 @@ function renderLive(){
         '<button class="btn" id="lvLink">Skopírovať odkaz</button>' +
         '<button class="btn" id="lvStop">Ukončiť súboj</button>' +
       '</div>';
+  } else if (L.status === 'down'){
+    html = '<p class="note">Server pre živé súboje sa neozval. Ak si appku práve nasadil, skontroluj adresu v <b>LIVE_HOST</b>. Súboj cez odkaz funguje aj bez servera: dohraj hru a klikni <b>Vyzvať kamaráta</b>.</p>' +
+      '<div class="lrow">' +
+        '<button class="btn primary" id="lvRetry">Skúsiť znova</button>' +
+        '<button class="btn" id="lvStop">Späť</button>' +
+      '</div>';
   } else {
     html = '<p class="note">Spojenie spadlo. Izba ' + esc(L.code) + ' stále existuje, skús znova.</p>' +
       '<div class="lrow">' +
@@ -2691,7 +2698,7 @@ function renderLive(){
   if ($('lvLink')) $('lvLink').onclick = () => copyText(joinLink(L.code), 'Odkaz na izbu je v schránke');
   if ($('lvCopy')) $('lvCopy').onclick = () => copyText(L.code, 'Kód je v schránke');
   if ($('lvStop')) $('lvStop').onclick = () => { liveClose('Súboj ukončený'); if (G && !G.live && G.status !== 'play') newGame(); };
-  if ($('lvRetry')) $('lvRetry').onclick = () => liveConnect(L.code, false);
+  if ($('lvRetry')) $('lvRetry').onclick = () => liveConnect(L.code, L.host);
 }
 
 /* ---------- start ---------- */
