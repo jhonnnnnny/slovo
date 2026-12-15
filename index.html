@@ -1,0 +1,2223 @@
+<title>Slovo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one column, stacked - hlavicka / nastavenia / mriezka / klavesnica. Vsetko sa zmesti na jednu obrazovku. */
+:root{
+  --bg:#f2f3f6; --surface:#ffffff; --surface-2:#e8eaf0;
+  --fg:#14171d; --muted:#656d7b; --line:#d6dae2;
+  --accent:#4a5bd4;
+  --ok:#3f9065; --ok-fg:#ffffff;
+  --near:#bd8b25; --near-fg:#ffffff;
+  --no:#878f9c; --no-fg:#ffffff;
+  --shadow:0 1px 2px rgba(16,20,28,.08), 0 8px 24px rgba(16,20,28,.06);
+  --ff-ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ff-tile:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1217; --surface:#171b22; --surface-2:#222833;
+    --fg:#eceff4; --muted:#949daa; --line:#2b323c;
+    --accent:#8c99ff;
+    --ok:#4a9d72; --ok-fg:#0b0f14;
+    --near:#cfa23f; --near-fg:#0b0f14;
+    --no:#39414d; --no-fg:#c9ced7;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1217; --surface:#171b22; --surface-2:#222833;
+  --fg:#eceff4; --muted:#949daa; --line:#2b323c;
+  --accent:#8c99ff;
+  --ok:#4a9d72; --ok-fg:#0b0f14;
+  --near:#cfa23f; --near-fg:#0b0f14;
+  --no:#39414d; --no-fg:#c9ced7;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:var(--ff-ui);font-size:15px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+.app{
+  min-height:100%;display:flex;flex-direction:column;gap:14px;
+  max-width:560px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:14px 10px;
+}
+header{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
+.brand h1{
+  font-family:var(--ff-tile);font-size:1.5rem;font-weight:700;margin:0;
+  letter-spacing:-.02em;
+}
+.brand .sub{color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{
+  display:grid;place-items:center;width:36px;height:36px;flex:none;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  color:var(--fg);cursor:pointer;font-size:1rem;line-height:1;
+}
+.iconbtn:hover{background:var(--surface-2)}
+.iconbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:12px;box-shadow:var(--shadow);
+}
+.fieldrow{display:flex;flex-direction:column;gap:6px}
+.fieldrow + .fieldrow{margin-top:10px}
+.lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  border:1px solid var(--line);background:transparent;color:var(--fg);
+  border-radius:999px;padding:5px 11px;font:inherit;font-size:.84rem;cursor:pointer;
+}
+.chip:hover{background:var(--surface-2)}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip.len{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+.switch{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--muted);margin-top:10px;cursor:pointer}
+.switch input{accent-color:var(--accent);width:16px;height:16px}
+
+.toastwrap{min-height:26px;display:grid;place-items:center}
+.toast{
+  background:var(--fg);color:var(--bg);border-radius:8px;padding:4px 12px;
+  font-size:.82rem;font-weight:500;opacity:0;transform:translateY(-4px);
+  transition:opacity .15s,transform .15s;
+}
+.toast.show{opacity:1;transform:none}
+
+.board{display:flex;flex-direction:column;gap:6px;margin:0 auto;
+  width:min(100%,calc(var(--cols) * 64px + (var(--cols) - 1) * 6px));}
+.row{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:6px}
+.tile{
+  aspect-ratio:1;display:grid;place-items:center;border-radius:8px;
+  border:2px solid var(--line);background:transparent;
+  font-family:var(--ff-tile);font-weight:600;text-transform:uppercase;
+  font-size:min(1.8rem,calc(34vw / var(--cols)));
+  user-select:none;
+}
+.tile.filled{border-color:var(--muted)}
+.tile.ok{background:var(--ok);border-color:var(--ok);color:var(--ok-fg)}
+.tile.near{background:var(--near);border-color:var(--near);color:var(--near-fg)}
+.tile.no{background:var(--no);border-color:var(--no);color:var(--no-fg)}
+.tile.pop{animation:pop .1s ease}
+.tile.flip{animation:flip .5s ease forwards}
+.tile.jump{animation:jump .5s ease}
+.row.shake{animation:shake .5s}
+@keyframes pop{from{transform:scale(.92)}to{transform:scale(1)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@keyframes jump{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px)}50%{transform:translateY(2px)}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){
+  .tile.pop,.tile.flip,.tile.jump,.row.shake{animation:none}
+}
+
+.kb{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.kbrow{display:flex;gap:5px;justify-content:center}
+.key{
+  flex:1 1 0;min-width:0;height:48px;border-radius:7px;border:0;
+  background:var(--surface-2);color:var(--fg);font:inherit;font-weight:600;
+  font-size:.9rem;text-transform:uppercase;cursor:pointer;
+  display:grid;place-items:center;padding:0;
+}
+.key:active{opacity:.7}
+.key.wide{flex:1.6 1 0;font-size:.68rem;letter-spacing:.04em}
+.key.ok{background:var(--ok);color:var(--ok-fg)}
+.key.near{background:var(--near);color:var(--near-fg)}
+.key.no{background:var(--no);color:var(--no-fg)}
+.key svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.endcard{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.endcard .word{font-family:var(--ff-tile);font-size:1.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.endcard .note{color:var(--muted);font-size:.85rem}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);
+  border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;font-size:.88rem;cursor:pointer;
+}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stat b{display:block;font-family:var(--ff-tile);font-size:1.4rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.68rem;color:var(--muted);line-height:1.2;display:block}
+.dist{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.distrow{display:grid;grid-template-columns:14px 1fr;gap:8px;align-items:center;font-size:.78rem}
+.distrow .bar{background:var(--surface-2);border-radius:4px;height:20px;display:flex;align-items:center;justify-content:flex-end;padding:0 6px;font-variant-numeric:tabular-nums;min-width:28px}
+.distrow .bar.hl{background:var(--ok);color:var(--ok-fg)}
+.help{font-size:.86rem;color:var(--muted)}
+.help p{margin:.5em 0}
+.help b{color:var(--fg)}
+.ex{display:flex;gap:4px;margin:.4em 0}
+.ex .tile{width:34px;aspect-ratio:1;font-size:1rem;border-width:2px}
+footer{color:var(--muted);font-size:.72rem;text-align:center;padding-bottom:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Slovo</h1>
+      <span class="sub" id="ctxLabel"></span>
+    </div>
+    <button class="iconbtn" id="btnHelp" title="Ako sa to hrá" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.5.2-.7.6-.7 1.1v.5"/><path d="M12 17h.01"/></svg></button>
+    <button class="iconbtn" id="btnStats" title="Štatistiky" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 19V11"/><path d="M12 19V5"/><path d="M19 19v-6"/></svg></button>
+    <button class="iconbtn" id="btnSet" title="Nastavenia" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></button>
+    <button class="iconbtn" id="btnTheme" title="Svetlo / tma"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+  </header>
+
+  <section class="panel" id="setPanel" hidden>
+    <div class="fieldrow">
+      <span class="lbl">Jazyk</span>
+      <div class="chips" id="langChips"></div>
+    </div>
+    <div class="fieldrow">
+      <span class="lbl">Mód</span>
+      <div class="chips" id="modeChips"></div>
+    </div>
+    <div class="fieldrow">
+      <span class="lbl">Dĺžka slova</span>
+      <div class="chips" id="lenChips"></div>
+    </div>
+    <label class="switch"><input type="checkbox" id="dictChk"> Hádať len slová zo slovníka</label>
+    <div class="btnrow" style="margin-top:12px;justify-content:flex-start">
+      <button class="btn" id="btnReset">Vynulovať použité slová</button>
+    </div>
+  </section>
+
+  <section class="panel" id="statsPanel" hidden></section>
+  <section class="panel help" id="helpPanel" hidden></section>
+
+  <div class="toastwrap"><div class="toast" id="toast"></div></div>
+
+  <div class="board" id="board"></div>
+
+  <section class="panel endcard" id="endPanel" hidden></section>
+
+  <div class="kb" id="kb"></div>
+  <footer id="poolInfo"></footer>
+</div>
+
+<script>
+/* ---------- slovniky (bez diakritiky, len a-z) ---------- */
+const PACKS = {
+  sk: {
+    label: 'Slovenčina', kb: 'qwertz',
+    extra: `robit pisat citat vidiet pocut chodit bezat spat jest varit umyvat kupit predat davat brat niest viest
+tlacit tahat hadzat chytit pustit zavriet otvorit sediet lezat vstat drzat nosit vozit letiet plavat
+skakat spievat kreslit malovat stavat kopat sadit zbierat hladat najst stratit vratit poslat dostat
+velky maly novy stary dobry pekny skaredy rychly pomaly silny slaby teply studeny mokry suchy tvrdy
+makky tazky lahky dlhy kratky siroky vysoky nizky plny prazdny cisty spinavy bohaty chudobny mudry
+hlupy vesely smutny tichy hlasny sladky slany kysly horky cerveny modry zeleny zlty biely cierny sedy
+hnedy ruzovy fialovy velmi vela malo dnes zajtra vcera teraz potom skoro neskoro vzdy nikdy casto
+zriedka vsade nikde doma vonku hore dole vpredu vzadu vlavo vpravo blizko daleko rychlo ludia deti
+zeny muzi chlapci dievcata rodicia dedko bratia sestry jeden styri sedem osem devat desat tisic milion
+januar februar april august oktober november december pondelok utorok streda stvrtok piatok sobota
+nedela rano obed vecer tyzden mesiac hodina minuta sekunda spolu znova este uplne nieco niekto nikto
+vsetko mozno iste`,
+    modes: {
+      bezne: { label:'Bežné slová', w:`
+voda ruka noha okno dvor sneh kolo pole more hora lipa ryba husa koza ovca krab vlak most lava duha para jama kosa lano maso
+nebo nota nula obed ocot osol pena pero plot prst rada reka ruza sila slza smer sova stol suma svet telo tien trup ucho vaha
+veza vina vlna vosk vrba vrch zima zips brat otec mama deti dedo hlas hlad hrad hrom kluc klub krik kvet list luka mach mapa
+mech mier mlyn mrak sklo stan spev step sval zrno zuby
+hlava kniha mesto cesta stena srdce vlasy trava zlato zajac tanec tehla taska stuha vatra zavod mucha dcera kabat kozub ulica
+slnko oblak jesen brada brana chlad davka domov draha drevo dvere farba hlina hrach hrnec husle kamen kefka konar koren krava
+lampa lekar lopta lupen miska modry motyl mrkva nitka oblok okraj olovo opica orech panva pavuk plece pocit pohar pokoj potok
+praca remen rieka rozum sadlo sanky sedlo silny sirka skala skola slama slovo snaha socha strom sucho teplo tovar uhlie uroda
+vajce vanok vcela vedro viera vreco vydra vylet zamok zivot zupan zdroj
+struna dlazba dolina fazula hruska jablko jahoda jazero kostol kridlo kvapka lavica listok maliar medved mlieko muzika nahoda
+noviny obchod obloha ovocie palica papier piesen piesok plamen plavba polica povraz prales pramen prsten pstruh radost rodina
+rucnik ruksak rybnik rychly sekera sestra smiech spanok sprcha starec stolar studna svadba svetlo trieda ucitel udolie uzemie
+vecera vetrik vinica vrabec vrchol zaklad zeleny zemiak znamka zviera zvonec zelezo klavir hrncek vrecko vlocka uterak vankus
+opasok komora cukrik ciapka klobuk
+zahrada hniezdo strecha stanica priatel podlaha pahorok peniaze pivnica pozdrav tulipan turista trstina tkanina zrkadlo zastava
+nabytok nastroj verejny synovec sviecka kupelna kuchyna topanka telefon vianoce vodopad kolotoc cerveny hladina hodinky jablcko
+kamarat konicek lavicka motorka obrazok okienko palicka prievan sanitka sklenik slovnik smetiak stodola sviatok zapalka zasuvka
+vrabcek
+zapisnik zmrzlina zehlicka kalendar lekarnik listonos namestie okuliare pamiatka polievka pracovna sklenica slnecnik stolicka
+svietnik tlacidlo ucitelka umyvadlo zahradka zastavka zelenina cokolada kvetinac lietadlo lopticka medovnik papierik pastelka
+pohodlie policajt rukavica spevacka srdiecko stromcek tanecnik ucebnica vecierok vetvicka vrtulnik zivocich
+ciel chut dlan doba drak dusa film gula hmla hnev huby ihla kasa klas kora kruh kura leto lupa lyze
+meno mina moda muka pach pani pata pivo plaz pluk prah prut pult rosa seno sito skok slon smrt snop
+srna stav svah tele tema test tlak tona trat trik trio tvar ucet uhol uzol vaza veci veta vino vlas
+vzor zaba zisk znak zvon zrak zver ohen misa obal kefa veko styl urok ucel zvyk liek pluh omyl
+chyba iskra jedlo obraz stred stroj suchy tatko tenis vagon venec vesta zadok banka blato diera dielo
+divak dobry dolar dovod farma hudba karta kocka konto kopec kosik kotol kupec kuzlo labka latka majak
+mapka marec masaz meter metla mince motor mreza murar mydlo nadej namet napoj navrh nazov necht nemoc
+oblek ocean odpad okres oltar opera organ orkan osada osoba palec panna pasmo pasta patro pismo pilot
+pokrm smola stopa sucet sused tetka valec veslo vetva vodca vojak vykon vyraz vyzva zakon zamer zaver
+zbran zhoda zmena zivel plocha pohoda prosba recept roleta strana strata
+bolest chodba chvila drobne duchod gombik hlboky hodina hrdina hreben chrbat jarmok kalich kamion kazeta
+klenot koleso kridla krieda kuchar lavina lehota lyzica miesto minuta naklad nedela odmena odvaha oprava
+otazka otecko ozvena papuca parnik peniaz piatok plagat poklad ponuka porcia povest pravda rameno region
+riadok rytmus serial sirota sluzba sobota spalna sprava stavba statok stupen svedok svieca symbol tabula
+talent tanier teleso termin trubka truhla tvorba tyzden udrzba ukazka ulomok umelec umenie urazka usilie
+utorok uzitok vesmir vidiek vietor vikend vlajka vlakno volant vrstva vtacik vymena vyroba zabava zachod
+zajtra zaloha zapach zaujem zlocin zmysel zoznam zrazka
+chalupa ihrisko kaplnka klavesa letisko listina lucerna medaila oriesok pacient plachta planina podkova
+policia poradie postava potreba priklad problem program radnica remeslo rozdiel rubrika sekunda semafor
+skladba skratka skrinka skupina slabika slanina smotana taktika tlacivo tovaren udalost vedomie velkost
+veselie vizitka vlhkost vychova vynalez vypoved vystava zakazka zarobok zazitok zbierka zdravie zivnost
+znalost zvedavy zvonica ziadost
+pesnicka pondelok poslanec poznamka pristroj redakcia reportaz riaditel riesenie rozprava situacia
+starosta sukromie susienka technika tlmocnik viazanka vidlicka vysledok zaciatok zasielka zastupca
+zemegula zistenie`},
+      historia: { label:'História', w:`
+hrad stit tron kral mier doba znak risa zvon veza
+bitka vojna tabor brana objav otrok forum legia senat nitra devin mumia mnich vlast zbroj cyril sabla
+prilba kopija sekera jazdec pesiak vojsko kompas hodvab zmluva dejiny sfinga trnava levoca zvolen matica kosice mestan faraon
+knieza rytier husiti tatari krizak legion mohyla
+kronika brnenie korenie kolonia porazka letopis pevnost novovek poddany zemepan richtar janosik klastor sloboda pribina metodej
+templar pancier bojisko turecko osmania dejepis
+pergamen katapult priekopa primerie pyramida akropola bardejov bernolak panovnik kralovna vojvodca hradisko kriziaci velehrad
+utok kmen snem cech ucen grof dyka kord delo urna kusa tkac
+vlada zakon sudca minca dukat zapis pisar skola kniha kotva majak pirat baron zeman kovac pekar rybar
+ikona freska socha malba oltar nalez lebka popol jazda kanon prach gulka sedlo vojak zezlo pecat datum
+hradba obrana zbrane hrdina archiv ucenec galeja korzar obchod jarmok dielna hrncar mlynar amfora nadoba
+muzeum hrobka mohyla rapier triumf korist robota koruna epocha pohreb toliar pochod
+listina rukopis tlaciar vynalez remeslo majster sedliak slachta krajina kastiel kaplnka portret mozaika
+zbierka skanzen strazca strelec musketa bajonet velitel general serzant prestol vyrocie obdobie
+kniznica bazilika bojovnik otroctvo desiatok poplatok dynastia rodokmen nastupca kronikar storocie pamatnik`},
+      geografia: { label:'Geografia', w:`
+hron ipel more mapa azia obec hora vrch oaza cina
+tatry fatra dunaj nitra orava sopka delta zaliv kanal atlas sever zapad egypt india cesko pusta rieka irsko litva
+poprad morava globus rovnik jadran kanada mexiko grecko krivan bodrog torysa dedina nizina ostrov maroko polsko europa afrika
+dolina vychod jazero kompas finsko norsko island srbsko
+gerlach laborec pohorie kotlina jaskyna pevnina hranica pristav prieliv turecko rakusko nemecko amerika pacifik oceania vodopad
+ladovec zemepis arktida ostrovy svedsko
+brazilia japonsko madarsko ukrajina obratnik poludnik atlantik kolumbia estonsko rumunsko albansko mestecko
+step duna breh niva kraj stat zupa spis rysy alpy andy gobi kuba bali java ruda ropa plyn lima
+skala kopec sedlo pleso okres mesto obvod praha pariz kyjev tokio dilli gemer saris babia volga temza
+seina kreta malta havaj klima pasat tajga nadrz tazba sutok
+viedna berlin londyn madrid atheny moskva ankara kahira peking sydney ottawa bogota havana presov zilina
+martin turiec kysuce liptov chopok polana slanec amazon sahara cyprus borneo tundra savana monzun vietor
+zrazky krater erozia cunami hlbina nerast
+varsava nairobi trencin komarno humenne roznava zemplin zahorie poiplie dumbier salatin everest gronsko
+sicilia korzika jamajka sumatra pocasie planina plosina meander vodstvo hornina
+kezmarok vihorlat kremnica javorina himalaje kalahari sardinia podnebie pobrezie banictvo pohronie`},
+      priroda: { label:'Príroda', w:`
+sova orol zaba ryba lipa vrba mach kvet list huby kuna srna agat hrab
+liska jelen srnec bobor sokol drozd vrana holub labut kapor stika sumec motyl mucha komar pavuk smrek breza javor jasen topol
+trnka sipka hriby dubak kurka zajac jedla vcela datel jelsa
+jazvec bocian straka kacica pstruh uzovka mravec slimak malina fialka pupava diviak jahoda slavik medved listie koruna
+cernica masliak sykorka kukucka nechtik jastrab svistak chrobak orgovan zajacik kvietok bylinka
+netopier veverica dazdovka papradie jarabina borovica brusnica koniklec medvedik vtacatko rastlina listnaty
+kone ovce kozy vlky hadi mysi vtak lesy kmen kora nora srst
+osika sojka kvety listy vetvy kacka cizik karas losos amur konik vazka srsen cmel vlha raky ulita brloh
+stado zobak machy slepys
+havran kalina bazant sykora penica orliak lienka cvrcek parohy kopyto pierko svorka pazury mysiak kalous
+lopuch brhlik plotica stehlik volavka zimolez bodliak pupalka zihlava babocka
+kolibrik hrdlicka skorpion pijavica kormoran krahulec rosnicka jarabica borievka materina lieskovy
+zlatobyl modrasik`},
+      jedlo: { label:'Jedlo', w:`
+ryza maso pivo vino kava soda ocot olej muka mast
+zemla rozok sunka torta kolac maslo cukor mrkva hrach gulas salat kurca lokse stava sirup zavin nanuk vyvar
+buchty lekvar tvaroh cibula cesnak zemiak uhorka fazula rizoto jogurt placky salama langos pirohy spenat jablko hruska slivka
+ananas citron hrozno knedla omacka pecivo
+bryndza klobasa halusky strudla sulance kalerab ceresna marhula rezance zemiaky zakusok
+parenica ostiepok korbacik sosovica kukurica trdelnik polievka sladkost koreniny makovnik medovina
+kasa misa caje soja repa kopr dzem rezy cmar
+cesto rezen kecup hliva kozak babka egres kefir ocot
+sekana hrasok cvikla cuketa kompot puding jahody slivky citrus mandle
+desiata ranajky skorica vanilka klincek bobkovy oregano bazalka cibulka pazitka horcica tatarka pasteta
+slanina perkelt fasirka karfiol tekvica ribezle smotana piskoty kolacik mliecny drozdie oriesky
+olovrant kvasnice petrzlen natierka majoneza hranolky baklazan sampinon brusnice limonada slahacka
+orechovy vianocka zmrzlina`},
+      sport: { label:'Šport', w:`
+skok serm judo golf sach dres liga boby hala faul
+lopta pohar hokej tenis brana bazen draha zjazd bezky sanky kajak kanoe boxer zapas bezec vitaz sudca divak vyhra prehra
+turnaj futbal trener karate sprint slalom ofsajd rekord raketa lyziar plavec skokan sezona
+tribuna kapitan brankar obranca utocnik penalta medaila maraton stafeta biatlon surfing hadzana tenista hokejka korcule stadion
+ihrisko strelec fanusik bowling sermiar preteky
+volejbal zaloznik plavanie atletika rozhodca pretekar treningy nahravka kolkaren
+kolo body duel behy siet trat lyze sane ciel kurt disk gula uzda terc rohy
+skoky start finis titul zlato kraul prsia ostep sabla sipky kolky sachy skejt etapa stena
+dvorec branka obrana strela center polcas pretek chodza fleret parkur prilba stopky vystup
+tretina kladivo lezenie istenie motylik biliard snooker dostihy bicykel peloton chranic duatlon
+kulecnik kolieska zapasnik triatlon stadiony sportovy plavecky`},
+      veda: { label:'Veda', w:`
+atom sila nerv uhol tlak vlna zvuk kost prud sira
+jadro cislo objem mozog pluca prvok hmota svaly srdce pecen vodik dusik uhlik zlato ortut laser sonda obvod vodic odpor enzym
+virus obsah teplo bunka pokus
+kyslik zelezo optika raketa kometa kostra hormon zlomok proton magnet hlinik zasada vzorec chemia fyzika
+energia vitamin neutron planeta galaxia satelit oblicky priemer polomer stvorec tabulka reakcia izolant sosovka teplota rovnica
+napatie
+bakteria spektrum molekula elektron kruznica percento kyselina rychlost hmotnost meteorit striebro biologia laborant teleskop
+iony luce mraz para plyn voda kovy sklo drat volt watt paka zmes guma ocel uran neon brom oxid soli tuky
+zily kvark vazba orbit odraz obraz meter amper joule hertz fuzia oxidy vazby bronz titan nikel zinok
+radon argon chlor fluor sodik chrom olovo ihlan kuzel kocka cifra sucin tepny nervy cievy crevo sucet
+kladka trenie prizma dutina vakuum vztlak kelvin newton pascal vzorec cievka svorka izotop roztok filter
+lakmus plasty vlakno mosadz kobalt helium fosfor vapnik horcik mangan miecha plazma mikrob plesen organy
+stitna kvader povrch zlomky podiel
+castica hustota merania sekunda kandela krystal mriezka orbital polymer zlitina draslik tkanivo mozgovy
+zaludok oblicka hormony inzulin krvinka vypocet rovnice funkcia priamka kolmica uhlomer kruhovy valcovy
+mocnina rozdiel
+genetika evolucia slinivka sacharid vlaknina dychanie travenie kvasinka jednotka kilogram titracia
+ziarenie radiacia valencia chemicky integral pravitko`}
+    }
+  },
+  vych: {
+    label: 'Východniarčina', kb: 'qwertz',
+    extra: `tote toten barz hodne trocha daco dakto kedz jaki jaka jake kolko prosim dobre teraz doma vonku dolu
+hore vela malo este zajtra vcera robim robis idem ides mame mace znam znas bulo bula budze`,
+    modes: {
+      bezne: { label:'Bežné slová', w:`
+voda ruka noha kura koza pole hora snih ryba piec stul dvur kluc furt baba teta brat jesc spac znac hore dolu rano jaro leto
+zima nebo mali bili zlti dzen most plot meso gace igla rika hura lano kava pivo vino
+chlib mliko mesto valal chiza sicko dzeci robic zutra neska jesen mesac stari mladi dobri velki sumny cerni modri kapec cizmy
+sukna satka snura nitka lavor lyzka vidli vrece mlaka potok kamen drova komin dvere lavka kocik svica sirki kolac siski jabko
+orich hribi maslo cukor pisac citac susid gazda kovac farar vecar
+dzifka frajer gombik kosela rucnik klobuk hrncik sikera motika lopata hrable cverna kapura studna postel perina pirohi placki
+buchti hruska slivka cibula smalec slunko hvizda vidzic sedzic pastir doktor ucitel kostel muzika
+chlopec hutoric zahrada chodnik strecha oblocok hodzini bicigel palenka polivka haluski ceresna kapusta gazdina nedzela poludne
+svadzba parobek cukriki vecerja topanki kolibka kapurka
+cintorin stolicka bandurki spivanka tancovac robotnik frajerka zahradka sklenica kostelik rukavici nohavici hodzinki
+zena cera vnuk ujec svat zeny nohi ruki fuzi orac siac pasc mlin seno snop kopa izba zrub krov pila
+noze misa role vovk srna kuna zaba ovce kone tela husi roki mraz uzki novi brac nesc prac
+jazik hlava serco prsty vlasy brada kosci kopac kosic dojic chliv humno slama ovcar salas gajdy husle
+krcma tanec chyza strop zamok brana tehli vapno malta popil uhlie nozik mydlo vedro putna sudok flasa
+pohar talir hrnec panva obrus capka kabat kapce remen blato bahno cesta kopec kamen trava strom konar
+listi visna orech kurka zajac liska jelen krysa krtko motyl mucha komar vcely pavuk holub kohut prasa
+krava bujak baran macka kocur vcera dazdz lijak zimno teplo hlupi silni slabi chudi sumni cisti mokri
+suchi dluhi nizki lahki kupic davac bezec smiac varic rubac pilic cesac volac mlcac pytac
+robota zbirac kurnik mastal koliba fujara cimbal spivac cardas pohrab modlic vilija kolady stedri kuchna
+pitvor povala dzvere piesok sindel sporak klinec britva kotlik stolik almara polica svicka kozuch opasok
+jazero dolina kvitki korene jablon kalina maliny jahodi slimak mravec vrabec bocian svinia oblaki vietor
+horuco chytri bohati veseli smutni lenivi kratki siroki vysoki tlusti skakac plakac mlatic umivac budzic
+sepkac predac snivac
+rodzina susedka parobci zincica valaska sviatki oblatki podlaha varecha poduska plachta koberec zrkadlo
+obrazok baterka cernice masliak medvedz kurcata tyzdzen mesacik skaredi spinavi chodzic rozumic pamatac
+vstavac kladivo
+modlitba pancuchi zasterka vevercia jascurka lastovka chudobni spokojni pracovni studzeni zabudnuc
+povedzic vidlicka`},
+      jedlo: { label:'Jedlo', w:`
+meso kava pivo vino muka mast caje sadlo
+chlib mliko maslo cukor kolac siski hribi orich jabko kasa
+pirohi buchti hruska slivka cibula smalec kompot placki fazula
+haluski polivka palenka ceresna kapusta cukriki kolacik pecenka klobasa slanina zemjaki
+bandurki sklenica slivovka makovnik lekvarik
+soli ocot olej kasa gulas rezen mrkva hrach proso syrik vajco vajca rozok zemla cesto hrnec
+tvaroh fazula cosnok kvasek varene pecene
+zincica bryndza kolacik perkelt slanina smetana korenie paprika
+ostiepok korbacik medovnik medovina sucharik petruzel`}
+    }
+  },
+  en: {
+    label: 'English', kb: 'qwerty',
+    extra: `about above after again alone along already always among another answer around because become before
+begin behind believe below beside better between beyond bring build built carry catch cause change
+choose clean clear climb close could cover cross crowd daily dance dream drink drive early earth
+empty enjoy enough enter equal event every exist extra fight final first floor focus found fresh
+front funny giant given grand great green group guess happy heard heavy human hurry ideal inside
+issue judge known labor large later laugh learn least leave legal level limit local lower lucky magic
+major maybe might minor model money month moral mouth movie never noise occur offer often order other
+ought outer owner paint panic party peace phone piece place plain plane point power press price pride
+prime print prize proof proud prove quick quiet quite radio raise rapid reach ready refer reply right
+rough round score sense serve seven shall shape share sharp sheet shine shirt shock shoot short shown
+sight silly since skill sleep slide small smart smell smile smoke solve sound space spare speak speed
+spend spent split stack staff stage stand start state still stock stood store story strip study stuff
+style sweet swift taken taste teach thank their theme there these thick thing think third those three
+throw tight tired title today tooth topic total touch tough trace trade train treat trend trial trick
+tried truck truly trust truth twice uncle under union unite until upper urban usual vital where which
+while white whole whose woman women world worry worse worth would wound write wrong young yours`,
+    modes: {
+      bezne: { label:'Common words', w:`
+tree moon star lake fire wind rain snow rock gold iron wolf bear fish bird leaf root seed hand foot head bone song book word
+door roof wall road ship boat cart bell lamp ring coin salt milk rice bean cake soup wine herb mint pear plum lime corn nest
+hive wing claw hoof mane tail horn silk wool clay sand mist dawn dusk tide wave reef cave hill moss fern pine palm reed vine bark
+stone river cloud storm light night bread honey grape olive maple birch cedar eagle raven tiger horse sheep whale shark otter
+mouse snake beach field grass house table chair clock glass plant water heart dream music paper pearl plate ocean north south
+coast crane bison camel lemon melon peach berry wheat flour sugar spice onion candy brick stair porch fence trail ridge creek
+marsh swamp cliff
+flower garden forest meadow valley canyon desert island harbor bridge castle temple market street window candle mirror basket
+bottle kettle saddle anchor summer winter spring autumn breeze shadow sunset silver copper marble willow poplar cactus orchid
+violet almond walnut cherry banana orange tomato garlic ginger pepper butter cheese coffee yogurt noodle muffin cookie
+compass lantern journey library harvest kingdom thunder monsoon volcano glacier horizon orchard pasture village weather whisper
+freedom pyramid dolphin rainbow penguin leopard gorilla buffalo peacock hamster sparrow pelican crystal diamond emerald pumpkin
+apricot avocado cabbage lettuce parsley mustard vinegar biscuit pancake
+mountain hospital sunshine daughter keyboard notebook sandwich umbrella treasure festival calendar airplane mushroom squirrel
+dinosaur mosquito flamingo tortoise snowfall woodland lavender rosemary cinnamon chestnut hazelnut hedgehog seashore elephant
+handbook backpack campfire
+bath boot bowl cage cane card chin coat cord cork crew cube dart desk dish dock dome drum dust edge
+farm flag flat fork gate gear gift glow grid harp heap hint hoop hose jade kite knee knot lace lawn
+lens lift lock loop mail mask mast maze mill mine mold nail oven pack page pane park path pest pier
+pile pipe plan pond pool pump raft rail ramp rake rank rest rope rose rust sack sail scar seat shed
+shoe sign silo sink slab sled slot soap sock sofa spot stew tank tape tent tile tool tray tusk vase
+vest vial wand wick wire yard yarn
+alley amber angle apron attic badge bench blade bloom board brass broom brush cabin cable chain chalk
+chart chest chime clasp cloak coral crate curve diary ditch dough drain dress drift easel fiber flame
+flask fleet flint forge frame fruit gable globe glove grain grove guard hatch haven hedge hinge ivory
+jewel joint knife label latch ledge lever lilac linen lodge medal metal motor mound niche novel oasis
+orbit organ panel patch pedal perch plank plaza pouch prism quilt ranch realm rifle rivet roost rowan
+ruler saber satin scale scarf screw sieve slate slope spade spine spire spoon stalk steam stilt stool
+stove strap straw stump swarm thorn tongs torch track valve vapor vault vigil villa vinyl wagon wheel
+whisk wrist yacht
+beacon binder bistro bonnet branch bridle bucket bundle button camera canvas carpet carton casket cavern
+cellar cement chapel chisel cinder circus collar column corner cotton cradle crayon crutch dagger drawer
+engine fabric fender filter finger funnel garage girder glider gravel grotto gutter hammer hamlet hanger
+hearth helmet hollow hunter indigo jacket jungle kennel ladder ledger legend lesson linden lintel locket
+lumber mantle mentor middle muscle napkin needle nickel nugget object oyster paddle palace pantry parcel
+pebble pencil pigeon pillar pillow pirate pistol plaque plough pocket pollen portal potter puddle pulley
+pumice quarry quiver ravine ribbon ritual rocket roster rudder salmon sandal saucer scythe shovel shrine
+signal siphon sketch sliver smithy socket spigot spiral splint sponge spruce square stable staple statue
+stitch stream studio summit sundae tackle tailor tassel tavern teapot tendon thread throne timber tinder
+tissue toggle tongue trough tunnel turret velvet vessel violin wander wicker wonder wooden wrench
+anthill armoire balcony bandage banquet bedrock beehive bellows blanket blossom brigade bristle bulwark
+cabinet caldera caliper caravan cascade ceiling chalice chamber chimney cistern cottage courier crevice
+cushion cymbals diorama doorway dresser drizzle dungeon embrace factory fanfare feather fixture flannel
+foliage fortune foundry furnace gallery gateway glimmer granary grapple hammock hatchet hillock holiday
+hostess incense journal kinship kitchen lacquer leather lecture lighter lobster lookout machine mailbox
+mallard mansion mariner message mineral mixture monarch mustang netting nursery outpost paddock painter
+palette parasol parlour pattern pendant perfume pigment pioneer plumage pottery private quarter rafters
+rawhide regatta rhubarb rooster rosette sawmill scallop scepter seagull seaside seedbed sextant shallow
+shelter sherbet shingle skipper skylark slipper sojourn spatula spindle stencil stirrup stopper storage
+sulphur sundial sunrise tankard terrace textile thimble tornado torrent trellis trestle trinket trolley
+trumpet turmoil twinkle upright vagrant vanilla varnish vintage wagtail warbler warrant webbing whistle
+wildcat
+aircraft airfield armchair backyard banister basement birdbath blizzard bookcase bookmark campsite
+carriage charcoal colander corridor cupboard curtains daybreak doorstep dumpling emporium envelope
+farmland farmyard firewood flagpole flourish foothill footpath fountain fragrant frontier gardener
+gatepost gemstone goldfish handcart handrail haystack headland hedgerow henhouse hillside homeland
+hornbeam icehouse inkstand ironwork keystone kerosene lamppost landmark lifeboat longboat mainland
+marigold midnight millpond moorland paintbox pavement penknife pinecone platform postcard preserve
+quayside railroad rainfall riverbed roadside sailboat sandbank sandhill scaffold seashell sheepdog
+shipyard signpost songbird stairway starling sunlight sunshade teaspoon thatched tideline timeline
+tinsmith toolshed townhall treetops trousers turnpike vineyard waterway windmill woodpile woodshed
+workshop`},
+      historia: { label:'History', w:`
+king lord army fort coin tomb myth epic duke serf oath arms clan ruin
+siege crown queen armor arrow lance spear tower abbey quill relic ruins feast manor guild nomad tribe exile sword
+shield knight castle scroll treaty empire legion senate temple colony voyage musket cannon banner herald squire vassal mosaic
+shogun viking battle throne ransom
+pharaoh papyrus chariot crusade dynasty kingdom peasant rampart emperor obelisk pyramid amphora samurai charter compass soldier
+warrior cavalry
+merchant catapult fortress medieval republic monarchy conquest aqueduct crossbow campaign alliance treasury artifact
+bard clan helm mace moat pike raid rune toll tsar ward
+baron crest druid edict glory horde idols liege noble pagan reign royal spoil troop vigil creed realm
+abbess abbots armour cohort convoy fealty galley hamlet legacy mantle martyr oracle outlaw palace parley
+patron pillar quarry ransom rapier regent revolt satrap scribe sentry vellum zealot tribes
+alchemy amulets armoury baldric bastion caravan citadel coinage conquer convent council dungeon fortify
+freeman galleon gallows heiress heretic justice longbow marquis muskets oarsman pageant parapet pilgrim
+plunder prelate prophet regalia regency serfdom sheriff sultans tankard tribute trireme tyranny vassals
+warlord earldom buckler militia
+burghers cannonry catacomb cavalier ceremony chivalry citadels clansmen colonist crusader
+dominion forebear garrison gauntlet heirloom highborn horsemen insignia invasion ironclad jousting
+longbows mandates monarchs nobility nobleman ordnance outposts palisade pedigree pharaohs pillager
+province regiment scimitar sentinel settlers shipyard stockade tapestry treatise tribunal usurpers
+viscount warhorse warriors yeomanry`},
+      geografia: { label:'Geography', w:`
+asia isle iraq iran cuba chad mali peru fiji laos lake peak gulf
+delta coast ocean china japan spain italy egypt kenya chile ghana nepal syria qatar sudan tonga samoa congo malta wales canal
+basin fjord atoll plain ridge marsh
+canyon desert island valley europe africa brazil canada mexico norway sweden poland greece turkey israel jordan panama rwanda
+zambia latvia cyprus guinea tundra steppe strait summit border region lagoon
+plateau glacier estuary equator tropics savanna iceland finland denmark belgium austria hungary romania morocco nigeria somalia
+ecuador bolivia uruguay jamaica vietnam myanmar lebanon
+scotland thailand malaysia colombia paraguay honduras tanzania zimbabwe mongolia cambodia slovakia portugal highland latitude
+altitude volcanic
+cape cove dune glen mesa bank port town city oman togo guam
+shoal bayou butte gorge inlet knoll crest libya niger benin haiti nauru palau yemen india korea
+crater geyser upland plains sierra angola uganda guyana serbia kuwait taiwan bhutan brunei malawi tuvalu
+isthmus lowland prairie harbour iceberg drought typhoon cyclone erosion outcrop terrain seaport channel
+straits ukraine belarus georgia armenia moldova albania croatia senegal namibia liberia grenada bahamas
+vanuatu
+foothill moorland headland savannah meridian sediment mudslide lakeside botswana ethiopia bulgaria
+slovenia suriname barbados dominica`},
+      priroda: { label:'Nature', w:`
+wolf bear deer hawk crow dove swan duck frog toad newt crab seal moth wasp fern moss pine reed bark leaf
+eagle raven heron stork finch robin egret otter moose bison camel zebra hyena lemur koala panda sloth tapir skunk shrew stoat
+adder viper gecko snail beech aspen alder larch elder holly thyme daisy tulip lilac poppy fungi
+badger beaver marten weasel rabbit grouse falcon osprey magpie cuckoo thrush turtle lizard beetle spider cicada locust mantis
+hornet nettle clover antler burrow canopy lichen
+polecat buzzard swallow sparrow tadpole bramble thistle heather juniper hemlock sapling thicket wetland
+hedgehog pheasant terrapin foxglove primrose bluebell dormouse mushroom woodland squirrel
+ants bees owls foal calf mare bull hare mole vole lynx puma ibex kiwi wren lark rook teal bats buds
+twig husk pods sage kelp pike carp
+algae llama quail swift snipe grebe bream roach trout aphid larva conch acorn hazel sedge gorse heath
+morel
+bobcat cougar jaguar impala baboon gibbon marmot possum wombat walrus dugong curlew plover siskin linnet
+oriole shrike weevil earwig maggot minnow turbot plaice mussel cockle shrimp mallow bamboo myrtle acacia
+gazelle kestrel bittern bracken cowslip alfalfa leveret muntjac seabird waxwing habitat seedpod rhizome
+tendril conifer moorhen
+nightjar porpoise seahorse mackerel flounder sturgeon honeybee ladybird hawthorn sycamore magnolia
+snowdrop harebell saplings`},
+      jedlo: { label:'Food', w:`
+rice bean soup cake milk salt corn pear plum lime herb mint tofu kale oats beef pork lamb tuna
+bread honey grape olive peach berry wheat flour sugar spice onion candy melon lemon cream toast pasta pizza curry roast broth
+syrup cocoa juice apple mango salad pesto bacon
+cheese butter coffee yogurt noodle muffin cookie tomato garlic ginger pepper almond walnut cherry banana orange carrot celery
+potato pastry waffle sorbet caviar burger
+biscuit pancake parsley mustard vinegar apricot avocado cabbage lettuce pumpkin custard oatmeal seafood sausage lasagna risotto
+paprika saffron truffle pretzel brownie caramel
+sandwich chestnut hazelnut cinnamon rosemary porridge mandarin dumpling eggplant zucchini broccoli macaroni espresso smoothie
+dill bran whey curd hash loaf buns roll tart flan jams chop veal
+basil cumin dates fudge gravy icing jelly kebab leeks maize mocha pilaf prune salsa scone sushi tacos
+tripe wafer yeast
+batter brandy brunch cashew cereal cloves crepes crisps crumbs donuts fennel fillet fondue hummus kipper
+lentil lychee marrow millet morsel mousse muesli mutton nougat nutmeg omelet oxtail paella panini pickle
+quiche radish raisin relish salami savory scampi sesame sherry squash supper tahini toffee turnip wasabi
+anchovy brisket cassava chicory chowder compote crumpet dessert falafel granola haddock ketchup lasagne
+noodles oatcake parfait polenta popcorn poultry pudding ricotta shallot tapioca teacake terrine yoghurt
+gherkin gnocchi gruyere ravioli rissole sirloin strudel
+beetroot cocktail coleslaw cornmeal couscous doughnut dressing flapjack focaccia gazpacho lemonade
+macaroon molasses omelette pastrami pecorino semolina tortilla turmeric vermouth halloumi marzipan
+meringue stuffing`},
+      sport: { label:'Sport', w:`
+goal race team golf judo puck ball bout swim dive shot lane
+match medal rugby arena track field court coach rival score relay boxer skate chess darts
+soccer hockey tennis boxing karate racket helmet trophy league umpire sprint squash diving skiing hurdle winner defeat season
+rowing
+cycling fencing archery bowling netball javelin referee captain trainer athlete olympic racquet penalty offside scoring jogging
+surfing sailing skating stadium
+baseball football handball marathon swimming climbing training champion goalpost halftime softball lacrosse canoeing
+oars laps kick pass dunk putt rink mats belt foul draw loss heat sets ruck maul pole polo
+scrum bogey caddy links pitch vault rings floor baton rally serve smash spike lunge parry feint round
+rider rodeo skier kayak canoe bowls stick
+birdie bunker caddie discus dugout fencer goalie keeper medley player podium racing runner scorer skater
+slalom stroke volley winger wicket
+innings javelin wrestle dribble fairway forward gymnast hurdler jumping pitcher shuttle striker swimmer
+tactics victory workout
+backhand sparring coaching defender dressage forehand midfield trophies tumbling umpiring wrestler`},
+      veda: { label:'Science', w:`
+atom cell gene mass heat wave zinc neon acid base lens axis bone
+laser prism force orbit comet solar lunar virus nerve brain lungs liver blood argon radon
+oxygen carbon helium sodium energy matter proton photon fusion fossil enzyme genome muscle tissue kidney neuron galaxy meteor
+magnet vacuum liquid nebula
+neutron nucleus gravity circuit voltage current quantum isotope mixture element vitamin protein calcium mercury uranium orbital
+eclipse crystal
+electron molecule compound organism bacteria chlorine hydrogen nitrogen particle velocity momentum pressure spectrum chemical
+reaction solution membrane skeleton antibody
+ions data flux mole nova ohms ovum volt watt
+anion anode atoms boron decay diode ether fluid focus gauge genes graph ionic lipid litre lymph magma
+meson meter ozone phase pixel polar probe pulse radar ratio robot serum solid sonar toxin xenon
+amoeba atomic barium binary biopsy cation cosmic cosmos dipole gamete iodine isomer lactic litmus newton
+nuclei octane optics oxides parsec plasma pulsar quartz quasar radium retina saline sample solute sphere
+vector vertex volume zygote
+meiosis mitosis ammonia anatomy aquifer battery biology calorie capsule cathode ceramic climate culture
+decibel density ecology entropy ethanol fission genetic glucose halogen hormone igneous impulse inertia
+kinetic lactose lithium neutral organic osmosis physics pipette plastic reagent silicon species spectra
+synapse tension thermal thyroid torsion vaccine abdomen aerosol ammeter
+alkaline friction galvanic nutrient pendulum affinity asteroid buoyancy catalyst cohesion collagen
+condense diameter dynamics emulsion equation ethylene filament fluorine fracture gasoline genomics
+geometry graphene humidity infrared kinetics magnetic metallic microbes mutation periodic platinum
+porosity resistor rotation stimulus syndrome titanium vertebra`}
+    }
+  }
+};
+</script>
+
+<script>
+/* Velke zoznamy hadanych slov pre mod 'Bezne slova'.
+   Zdroj: frekvencny zoznam (OpenSubtitles 2018) preseity cez hunspell sk_SK, resp. Webster 2 pre anglictinu. */
+PACKS.sk.modes.bezne.w += `
+povedat mala ludia otec jeden robit dobry presne zivot spat urobit vediet domov kazdy chod miesto problem vidiet
+dostat peniaze hovorit mama niekedy cely rada rano pomoct vecer dieta deti niekoho tych pravda isty predtym
+medzi meno dievca svoj zena najst pani zajtra moju spravne tuto super dalej jedno mami jedna pomoc skor clovek
+radsej doktor paci pozor auto skoro proti neskor jednu odtialto zabit prvy skvele doma znova koho dvere zlatko
+minut chlap musiet riti matka mrtvy dvaja velky tohto tvoju cislo halo praca jedneho vratit napad slecna zbran
+svet vonku spravit skutocne ziadny zlato vcera maly pekne koniec ruky dovod vola pockat odist nechat prist
+zatial sebou pocit mozne predsa chlapec dokonca podte niekde dalsi sposob priatel tyzden pozriet brat novy
+tvojej zeny telo mojom mojich clovece jediny kapitan tychto slovo smrt krat pribeh srdce muza pripad plan vasu
+svojich hrat rodina zenu dolezite tymto vziat ticho verit sestra stary male nasej daleko uzasne obaja stastie
+dvoch nemala jedlo zostat zmysel rovnako malo coskoro treba hodiny ocko pracovat madam ovela cast pocut zastavit
+telefon vasej nikoho najprv nasich takmer chyba opat praci laska isiel mesto strach volam zacat kamos tvar
+zavolat niekolko nasu policia naspat styri party pekny uverit zistit nakoniec chlapce dcera pana chciet mysliet
+stastny siel radi chlapik moznost stat hlavy cesta prve menej nehovor cakat ziaden odtial muzi skole nejako
+okamzite mojou zalezi druhy skvely coho sest hovor nikomu rovno vyborne stretnut zomriet posledny posledne
+strasne chlapa jedine odpoved nohy film agent spolocne otazka manzel jednej svojom pravo bojovat rande mesiac
+drzat zmenit muzov chodit ukaz zobrat tymi nazive pohyb draha tvojom moct pouzit blazon casto stara vlasy cela
+ukazat divne citit navzdy pokoj desat prestat jest zvlastne preboha tvojich saty ziskat mojim otvor lepsi tito
+rozhodne tazko vrah niekym pomaly preklad tyzdne hlavne druh idiot pomoz svetlo vitajte sprava prejst milacik
+system zvysok bohu trocha frank pozerat vyber kupit sanca niekomu obchod minuly mnoho zbohom hlas taketo vydrz
+hladat mlady isla kral moment osoba vasich nabuduce skus smiesne dokaz jednym nazor osobne normalne vztah
+skutocny tisic kusok chlapca obed prachy komu ocividne dovolit spytat list prvykrat zobral rozdiel vina zopar
+comu vacsina pocuvat jezisi mobil znamenat pivo zadok detektiv krok isli kamarat bolest porucik stryko zaujem
+naco ostatne mily opytat dean odkaz silu zoznam poslat troch mojmu drahy skonci oboch volat voda tadialto
+opatrne znicit velitel sediet sedem vojna stoj konci tomuto uprimne sledovat schopny sialene kluc pusti mozog
+vsetkeho obcas skoda vraj hlava otvorit vasom zabava nemozne nasom pochopit signal rozhovor malu skusit dokopy
+tvoji fungovat darcek tvojou dvoma serzant pristup policajt obet ciel osem tela druhe trvat vikend ihned
+lietadlo vlastny mary rozkaz pohlad dvakrat osud ostat chory general bastard profesor taktiez niet vzadu vtipne
+jezis opustit rodicov zaciatok budte vyzerat utok davat ohen show pustite zvycajne buduci ublizit vtip sranda
+stol test svojmu naucit udrzat vybrat zdravie uzasny dovnutra vecera video silny nadherne plny pacit zapas decko
+tyzdnov chut vitaj nadej dlhy piesen kriste islo zaplatit zene milovat plne hlupy mena navzajom navyse decka
+doktorka traja zbavit ucet zakon plany nehoda drink nicoho dopekla chytit dokazat stav jednou duch otvorene
+prsten minuty slnko otvorte nanho doteraz chranit potrebne sila program chalan utiect dovolte zabudnut debil
+stratit zaznam ranajky mnozstvo chrbat voci teta spojenie liek hrdina stava zohnat postarat skoncit mlada izba
+vsetkymi tvojim hajzel unaveny citat skupina hadat vyhrat zima pokojne zvuk riaditel sily vyriesit vypadnut
+skola ciste klamat dopredu ozaj rovnaky vlada vojak obraz kniha radu vzduch mila snazit mysel majster odteraz
+touto postavit synak manzelka vylet podobne jazyk vino zviera dama chlapov hladny inde pravy pokus daniel ucit
+verte ruka niecoho that jedla usta svojimi privela kontakt dozadu sotva pravnik odvtedy tvrdi bezpecne zasa
+predat dokoncit spravny ahojte minulost nosit poziadat starat kralovna maso uprimny vrazda isto priniest krasny
+piatok majte okno hudba tancovat niecim takyto radost situacia hlupak tlak zlocin cisty boja chlapcov stop
+prezit vlak hrdy zobrali hotovo stroj tvrdo napisat tymito sprav nasim tvojmu serif spievat vacsi nasou priznat
+pocitac poznat cierny pouzivat zenaty dockat dovtedy dobro ucitel vasim zabavne kolac armada pitie hviezda
+opatrny bavit doby vasou skurveny akonahle vzdat riadne kamen viest vysoko chybat bomba mojimi nahoda dohoda
+zostava bohuzial vidi nejak krajina pustit vysost park nervozny strielat kvety pisat cudne pardon pohar mier
+zlaticko uistit pytat devat plus partner cest totalne postel parada platit zazrak pohnut znamenie agentka milion
+pokym pridat major priestor zjavne sialeny noviny prijat biely hodinky rany sadnut znamy nohavice opity viacej
+santa srdiecko prikaz proces peklo mora vyhodit tohoto vyuzit nazdar sexi detmi vietor trest stravit zabi trik
+zraneny hlavny naraz tanec nastvany leto prid ducha usmev napravit pravidlo vytvorit rozum kopec riesenie
+projekt opravit kona veru sudca trapne omnoho zmena volny bracek normalny denne obrovsky osamote dychat hotel
+clanok zdroj spal rozne vychod nadherny synu oblast suka zivy navrh isti ochranit riskovat spravat nato princ
+docerta majetok starsi slub dolezity stastne vojakov styl spoznat spomenut cena nadalej amen presla hodit cielom
+rana zlom plakat robin vsetok zvlastny trener zrovna rozprava spojit jednotka byvat teplo oblek cosi polovica
+kuzlo volno blbost ochotny listy uspech more blbec kone okuliare ujst ovladat strom volba autobus virus tusenie
+pomahat ostrov napisane zachod zabity ukradnut vyznam mlieko ponuknut precitat hotela biznis anjel listok treti
+genius tesne priviest dlha strata pondelok predaj nahle hrozny doba tajne cias dusa kreten tazky priatelu
+inokedy klamar tentoraz anglicky zistime miest pamatat zobrala porazit detom zakazdym nutne vyraz papier styroch
+zeby pamat zlodej umenie kamera dojem stacit chrbtom isteze dvomi vodca strana boku posli vecierok stan talent
+zjest spala pozicat vtak riadit zvedavy nikym zahrat kricat alkohol boji hotovy kopa vpred vsakze pohreb nicomu
+nate vyskum zila zmiznut lietat svedok rock dofrasa lord ukoncit pacient utekat byvaly operacia diabol lekar
+klub zastupca zatknuty libier prijemne sever vypoved tricko vydat svadba vyskusat smiech rychlost straznik hnev
+donna odchod uroven obycajny ranko vypnut ziadost misia zisti hlupost pravdaze nahlas riziko pritom zaroven
+kiezby celit radio nasimi klobuk zlaty prasa spokojny vysoky nacase cista poharik letisko noha falosne penny
+poklad vinny chudak dolava vydrzat vplyv kiez dych umriet vadit zvladnut nora branit vcas smutny cisto partnera
+stetka zabijat starost vasmu budova sara macka bezat tadeto extra mudry pust divny bohaty firma urad vypocut
+doprava cervena with kurz dostatok burka vybavit prsia vesmir fotka medzitym vhodne futbal plyn know nasmu siet
+motor pocasie nosi pevne oproti pozvat ctou uloha pocet taxik centrum zvierat prach piatich bravo pole podvod
+brany lesa cerveny nazov novinky kabat zrusit blby inac odpust zavriet zatknut klient dokonaly chvila hovorte
+dotknut nastup slaby pistol dedko pasca sucast podpisat zvlast dvadsat hlasenie most bozk najma vysledok nadhera
+bordel utorok navrat prst takuto hluk monstrum zbabelec zajst ponuka tromi kava skratka zadrz skocit boliet
+infarkt hosti uder zdravy tvrdy hlad naveky tadial zabranit rychly krava respekt alibi niecomu kara vlavo babka
+slobodny veduci omyl stvrtok linda styria polozit potichu varovat vyspat datum sutaz oblubeny nebo podiel
+dokonale adresa plavat vstupit fanusik vdacny material vyjst sefka zariadit jazdit farba vrchol obrazok prdel
+vlastni zaujimat najest pozorne vecnost pilot obliect smiat zmateny suhlasit vojst svina takychto korekcia
+choroba zasah tvojimi popravde heslo koncert priklad riesit sposobit pobozkat kostole brana stopa velkost vstup
+duchov baba motiv lutovat sendvic stanica banda stupnov skryvat starosta strateny krasa vyhnut mamka americky
+skrz okamih senator obvykle vpravo planeta obzvlast dnesok nadseny jednemu teoria vyse sluzba bratov bojovnik
+prebrat obdobie zlozite vymenit zamok scenar vyhlad spravach tovar model vyrazit konat nanic sexualne ubohy
+chlieb demon clen trieda macky kost just zarobit internet happy venovat zapad akcia hodina knaz opakovat obavat
+nasilie vazenie spojene pozdrav predavat diera junior medved starec pero uplny dohodnut hybat pokusit ledva
+dookola podat vybuch nula dazd kratky trikrat sprosty zbytocne ustup mamicka statu utek king pulz prazdny osobny
+hrac prejav odpad cloveku caute ziva masa slavny gulka minister zavisi stoja straz udalost vedomie dennik poziar
+hanba naokolo kolo ocakavat trening poplach duchovia svaty penis rozlucit cestovat ryba vycistit never bozemoj
+odpustit vedenie manazer podpis odznova skok milost zaludok zabavny oblubene alarm vysoka sluzit energia
+prezitie bytost neger zdvihnut postup porno drevo tabor dovi kura oboje symbol falosny tlac prenho oznamit drog
+vyrocie majitel dedo chaos sladky viera balik volne nazivo zradca bral odznak tajny dnesny bitka postoj sukromny
+herec ziadat skryt pisem mensi sudny vazny vykon zniceny malom zabitie strih obycajne chrbte vyhra takomto dielo
+veda vole fiha lezat obvineny takato suhlas otvoreny smer frajer vyborny ktovie curak naviac poriadny osamely
+ludstvo umyt inam varit nacas mladsi otocit lupez legenda titul slepy letiet plaz kusy spustit modra prijemny
+poriadok termin rameno sukromne prinutit kradez vyrovnat vhodny potvrdit lano vajce vtipny student preukaz
+fajcit volanie ohladne pysny ludsky ovocie margaret tien coraz novin vasimi nenavist pocitat magia humor zive
+kruh whisky chytry ucitelka klientov rakovina hrob turne znicene presny troma vsetkej divadlo kontrola knih sneh
+lucifer najavo podnik vlny chore banka samu trpiet narod lahnut sikovny taxi vpredu kolega kufor zachran povrch
+utrpenie dospely stvrt agentov slobodna odvoz ohna pokrok obom hotovost uzavriet dvanast znak vystrel udriet
+sklo opak salat tucny kostym zniet upir stit pristroj modry vyjadrit dufat bacha plat jersey verzia slusne mrcha
+strazit ples uniknut poradit napit menit pradlo silno kostol odporne zachvat dostava sracka modlit suboj testov
+vodic skuska dolar styrmi oslava umelec data mudra karta lovec zlomene strelec pamati vstat studovat uvolnit
+slabost historia rodinne uzit zbytok vazen prichod pripojit diabla ochranka rozvod slava pozvanie odhalit bozi
+osobnost bohov robota opica album smiesny strasny jazda uznat reakcia zakaz skoncime studia postava star
+niektory predseda april vydavat bicykel jasny odviest monsieur clenovia slubit spis cirkev cirkvi sklamany
+zelanie prieskum vedomy zaspat tlacit posadka hracka uniest prekonat prud upokojit smola benzin trapit henryho
+prospech jang macku blizky zrak srac obetovat bezne obleceny start podelit kocka obranu preteky slusny tiger
+pokojny vecne patranie pozemok velenie uisti blesk guverner smutok tuna pokazit hladanie ulica dokym kampan
+uvolni povest polis zabavit zato vracat takejto kryt zobudit asistent krik nazad panna online porota hrozba
+nazvat jedenie obidve bingo pomer odpor brad expert olej rozdelit presunut zombie vchod uzitocne zlomit nahy
+liecit dong song cukor zlocinec susedov spinavy nuda pomerne hrdlo vidno sloboda klamstvo prednost kreslo
+trenovat svedcit rozumiet uzemie dzus personal hriech odovzdat rozsudok cvicenie jemne zozadu stratene rodinny
+peso dokument politika stola neskonci pizza slovicko obidvaja vnutorne balicek babicka sampion prevziat prisera
+horuco schovat unos vozidlo admiral back echo postupne koza brucho zivotne past from somar zakladna prijem
+zlozit smrad tvrde vadi host zial teplota babatko spanok vitaz pomsta vytah odlozit vypit sofer otcov miss
+blaznivy spust dokial prosit nevesta recept tamten horsi vyliecit rusi ucho dvom vykonat sukromie komisar ocean
+oklamat miliard avenue chrbta chlapcek milo zistite niekom down odviezt meskat stiahnut zlyhanie team kanal
+fesak natolko takymto poprosit preniest krvny stranka citanie vedec kyslik pointa napis pluca sladka vkus sudit
+doniest chutne malicky nijako pohovor zmatok navsteva teply spalni pohodlie babylon odmena disk starky veza
+obratit monk robot hanbit vskutku ksicht fyzicky gauc obvinit narocne vojensky zart dietatko kurt svedomie sused
+travit zelena overit uzivat kamoska cestny tunel zadne zabijak cudzinec vyzva zrkadlo omar gang hura rozkosne
+nudne objednat dokola hostia uspesny onak samo grant protokol roman tragedia tahat gangu zmluva vaznov pripitok
+pluc znacka alfa blok kufrik vopred pricina incident zatvor statocny sustrast nateraz odlisne neter upirov
+pocitaci netvor komander koberec nici stran krute dodavka hviezd herecka obrad pomstit casopis onedlho dosah
+sialenec mocny korist urcit otecko skusat zaber okolie hnusne vstavat dodavky babi nosa miestny napatie dvor
+riadny ozenit vince preverit sport ozvite jasna uistite kapela hnut popol podoba island zapnut instinkt tichy
+tvrda kamier lacne skore ponahlat kuchyna odsudeny spim uvedomit kradnut namietka vystupit demonov bezpecny
+upratat plot niest stazovat lovit rekord obnovit chovat koni barbie pohov naplno tvarit deviatej tucet kliatba
+spolocny lava nastroj hocikedy hliadka zoznamit profil uzavrety zbalit otrok tridsat realne stres uvazneny
+dezert odniest pouzitie zeleny volu stupen sklad stedry zaoberat splnit priamy finale rocny pasci kupovat
+cerstvy nahor zisk serial hora hranie oddiel magor tanier zhruba zranenie kapitola vlna naklad divat nador
+verejne mapa cvicit povodne studene spion dlzim odvazny ucel dovolat najom hruby vasen prenos vysluch hunt
+pochovat mrtvola babika papa objekt scena zautocit poradca dodat earl boss rieka laskavy zvyknuty realita
+vyrobit uces dobytok nabytok reporter reverend chan napoj nacelnik maslo chvost stavit sveter golf subor vtakov
+palivo gloria tradicia zvazit krytie jazero vraviet publikum vymazat novinka zubami kracat plast sudruh priserne
+synov nelson zranit kupelne kopat najat obav napadne pecen vyrobene pevnost mars pozicia zvysit bazen svinstvo
+violet neklam novinar kravina odtlacok priroda poslanie nocny kraska vozik siat tade citlivy vona epizoda
+zabavat docasne prizvuk znicenie zidia parkrat najdalej hadzat horuci vinit reagovat najdene chalanov zaco
+spravca kdeze zaver synovec chleba pobyt naschval kriz anjelov efekt sako pesnicka diat zazitok zamerat stella
+frasa cukru spomalit zivotny seria donutit dychanie hnusny posunut tema ukryt konkurz predmet zaziva masaz tuzba
+benjamin vzhlad zhora ihrisko strela kariera kamosov onho obchodne chladno viacero nevrav puto daco zapach
+dvojicky zavod liecba strazca mien grand jasno darebak ozvi zelenu state oslavit kokain ochutnat jedny opusti
+rozchod odhad rocnik nahradit zdarma ozajstny ochrana kadial detail stratena strcit rocne hrad svadobny behat
+spanie doktorov diamant zufaly plac drsne kozi budme uvolnite tyzdenne advokat podobny stvrty rasa troska nudny
+stupna vianocny krem produkt odporny hracov tatko tvrdit vladnut vrece zaklad tron zapalit hmyz bojove stena
+rozkosny pisu text ritual dedina obcan hluchy basen klamarka strelba unik milovany kupel kruty zachovat studena
+dopustit jablko rytier trava staty namornik prsat zadrzat zalozit snivat rozbit sexualny palec vazna pristat
+vybavene odolat voli vzacne zbor nahanat ohromeny detoch utocisko vzor ohnom sucit jednat obsah znizit pracovny
+objavit vrtulnik treningu cenne chapat jesen sedenie nahlasit zapojit prstami azda zastrel lenny rozruch
+oblecene hacik zabrat verny hnevat krysa ringu ohromne skakat medvede porucha surne koncit taska zdat stracat
+apartman zviest forma zakaznik riadenie satelit linka boom amelia hunter pary diel pastor tovaren delta zavisly
+festival usetrit kladivo skaredy beloch temne psst piesok kralov cinnost vzdycky vsetkou reziser detstvo sluzka
+tesit polievka naramok cent rozumne uterak mikrofon zahada spalit ludkovia nobl infekcia zlepsit orol uvazovat
+pobrezie vyssi zazit palac navrhnut bozkavat zalozeny posadit otrokov vyberat objatie rozist popis temnota
+rozumny staznost juan pohladat skandal zniest patnast donho zvyk bezny stupa minuta whiskey zachytit byvanie
+agentura kurca prianie dotykat premenit vankus grof vzorec koleno pohodlne stavat hlasovat studio syndrom heroin
+napravo rado studium post podium obrana chytat sumu jazyku zvyknut nadobro vypustit skolsky minus cisar povolene
+odstup odpal sutaze velakrat vitany zaviest zhoda zobak steak vazni zamerne autor rusit vyvoj denny pisanie
+lupeze napred kvet zmierit aids uzitocny koleso rocky vybor divoky domaci batoh posielat prezriet obchodny
+nudzovy hrdost cinsky nakrmit august naradie prerusit podpora opasok kupola krmit gombik make nalavo kralik
+prehrat poker vyvolat trezor obloha uhol gesto hranica rytmus zapisat graham vycvik zona pochop zastavka
+nastavit zdielat zapal ucast hocikde vernost pali komisia babo akysi rosa najdeny vdova jazdi cakanie kuchar
+dotyk odvaha napadnut baseball objat volit paska nadrz hodny odpadky ukazovat kolegov vystat naisto tlacidlo
+potlesk drak hada potreba skrini umyselne zamer spina naznak cernoch narok klasika bremeno casnik vydanie urcity
+dvojka mlcat totalny nakopat gray zahravat tretom prejdite novacik vyhybat vymena vzruseny kruci vyska patrit
+bodka zatvorit madame viackrat upravit rucne usilie bond nutit nadol cudny raneny snubenec priam stlacit opisat
+samotny stihnut sedadlo priskoro maja bystry tocit nazyvat povod casovy prejdime lutost parik predne kmen
+podporit sebecky dokelu vinna hocikoho puding cintorin hniezdo zvoncek cirkus cvok detsky socialne dlzny
+pribuzny trcat lekcia kopia pola spojeny nastupit vyhod objav dohlad sluha vani chram syncek lopta gate technika
+nadych ranc ostatny mizerny bielizen mostik rodic odpalit mozny central slapka sach pustime kariet noznice
+zaistit uspesne prax znasat drogovy dakovat privitat postreh pako mudrost pachatel otrava laskavo lahky kolacik
+konflikt drsny dokonci berta dorucit vzacny vecny zlost ulozit potkan farma prejdi polisov hrdinov statny zaplat
+premier iris nasadit doslovne temny vykupne klaun kridlo potrubie boba spadnut zmes prechod natocit prespat
+chudobny vypadok ucenie miesat vyzliect smadny napi urcene gong cudzi martini nakup oboma cokolada dejiny
+obcanov kriza stado rozpocet klast myslenie obeda jedenast naskok laptop povedie ziskanie muzeum horucka zatykac
+vyslovit horiet vlci vrch dokladne skoncite vyplnit skala zabalit vysetrit zarucit kovboj superman ucinok limit
+poznamka podrzat narychlo rebrik splatit pozvany navnada naproti rukopis spencer snaha zidov sucasne bestia
+milenec obist zavrety vianocne moznoze kilo vystup spachat zenit schranka storocie ustupit original ocistit
+ulava nahodne jadro imperium pica zvonku vera priat privelmi zalezat domcek dochodok krasavec diler vynechat
+meter bratku uzavrete poistka blond pocest gula roll usudok operovat najomne zlodejov zlepsi sidlo zarabat
+country rozsirit chirurg krvne sobota vila prezyvka kseft mucit flasa zist pridi previest rast vojnovy vydeseny
+kasina anton narodny osob brandy vlozit pilota mucenie chova potrebny leta delit ovladnut rozoznat dvojity juna
+hlupacik inzinier kabel schopne financie group papez urazit spor krpec pozadu svate mesacne reklama mladez
+uprava cepel rozvrh hladina krabica pach konanie kosa odbornik rusko zavesit metro naznacit mydlo obsadene spev
+otras centrala zapojeny potravin sviatok popriet obidvoch nedela faza raketa povodny jazdec blaznov buzerant
+pojem pila slobodne torta naplnit obhajoba okraj padlo marka trafit nejdu chuj robinson suseda okruh hraci
+padnut celo posta koncime sezona spominat zlomeny burger drzanie flotila vyrobeny vyuzivat maniak tvor vlamanie
+oddanost kandidat socha biblia pecat zamknut mayday maximum sikovne sherry drot poludnie opusteny alias usmievat
+slaboch pevny fond subjekt sklamat zblaznit terapia orgazmus dopad vlani pierce najdenie masaker svetovy usadit
+hmla zapnuty hold toast cerstvo uznanie mytus bohyna vypnuty piknik oddany kupelna zralok takehoto hlboky klan
+ulicka vtacik rozviest piaty zanechat zelenac serie solo jemny cudak hajzla cestne typicky zmrzlina dusevne zadu
+vedcov bank malovat odraz hladko maska trebars zijuci ovladac dazdi pochod videnie chladny motel barman zakryt
+mercedes drzy nakolko pocteny sviniar visiet portal naboj vcelku november kuzelnik dopadnut retaz poda vojsko
+zajac chlast ozivit panov vnuk zahodit dojst hrud trestny pozajtra kraj prehnane dodrzat nahravka studeny uvazok
+lori znamka semester vrchny vrecko striebro lubit rusky hadka rich saso otravny krvavy skrinka clenok sprievod
+opustite slovak zvysenie pohon vajec oddych fotak posvatne triezvy prebudit tank dovera smrtelne presun spusti
+vylucit pokazeny dzungli jazyka hnutie vyliezt zvracat umierat odlisny smrtelny pravomoc hodnota otrasne hlasit
+vzajomne opustene vedecky satnik ohrozit pismo zasielka ladovy pokusat podavat zalubeny nasledne doverne
+neopusti ironia zbierat riad karate primerie bosorka partia reportaz lekarsky prelozit zahrada hroza padat
+uneseny tunela celkovo darovat brada vysielat vyzor uhla formular terapeut vaha husle okrsok zvonenie statne
+spevak stromcek hlupana nudzi bonus pospat ozajstne granat zensky princip nudit drzost genialny tkanivo vysielac
+cert odvolat senor otravne erika zaiste predpis vazeny kola vyhol lacny skol skryty seriovy pracovni klasicky
+darling nizky sale makat objasnit zmeskat vykonny kondom bohvie slniecko garaz farmar zrada vyspi vselico
+frajerka oddelit balit zabav trestne zalovat frajera nastvat mosta vyrabat ozraty satan vladca umozni zachrana
+mladik zakladny ucitelov kvapka diablom psik planet ranne sanitka vaseho spavat mizerne zavazok divakov nahrat
+mini ulovok pridlho vlast strecha porazeny mylit zavisla ostry front argument majak uboziak dostavat hodne
+vyhladat opit koks fantazia zdrzat piati pasy pravny ocel nezobral porod odrezat uradnik nasad odletiet kino
+vlastnit nebesa radar tucne veta casnicka obor lovcov liecenie kasino sirit dazdnik klise nabit email prav zvon
+gangster nemecky liezt krvacat kamion zrusene kosela plnit luka podivne prijatie obhajca mysi zlte kontrakt
+zahadny vidat spustite ocenit podstata trenera momentik uviest klavir lenivy tajomnik risk posun chutny pesi
+varenie pohoda milenka cukrik zanho istotne zhodit idiotov zlty pritomny prijaty liska vzorka ziarlivy turnaj
+medium prsta meskanie chudacik nekonci autogram blaznivo severne lekarov plni stokrat stab poplatok volant
+sutazit urychlit prehlad povedome fotograf prihovor cielu kohutik odplata kompas droga poza trofej balenie chuda
+chorob ocenenie flint obesit historka odpusti anjelik mnam aktivny pristav oddelene cisti slecinka doviest sluch
+samec otraveny davka sestka macicka sudne naslepo zelezo level potrat kecat pavuk umyvat porusit breh strop
+panika pauza vazit sirota basnik mesacny semeno obal nuteny slon kvit narodeny panu spalna perie zaplavat
+koncept beta travnik prizerat prenajom stavka zbytocny pouzity sportove deciek rozsah ruzovy hromada portret
+biskup minutach veriaci schodzka zlta vyznamny priserny jazva cerv talk devon omacka prenajat bezpecie fajcenie
+slavnost obvod previezt plavky zapastie dlhsi live doparoma tempo porovnat stolicka turistov popisat mobilny
+telegram tesil vyhlasit guraz dizajn hercov suma posol metoda setrit klinec kultura opilec javisko vnutorny beha
+pier korenie dopis zazracne nevolam prejdu terc prasok ulozene lesba pismeno raji kaviaren vyjdi objim modul
+susie zelat podam panel polnoc utocit hladany uver paru balet kardinal sokovany zmen zvazok lietanie parchant
+bankovy povel zakazany trojka mail diplom dvojca trpaslik tucniak udolie satni skromny natacat vecerat ohlasit
+esej kocur vypinac sierra poslany prijmi nekric blog skumat zakrok detektor schvalne zbierka hazard vydierat
+vesely krajsi kung cece zele poloha filmovy relax kalendar naivny otvarat dvesto pycha hladac vytvarat nicit
+profik niezeby zloduch prijmite vecicka hlav doprovod holub zapasit nadsenie music kancelar narocny hudobny
+urobene iluzia rezia hlasno umele rezim starocia zapol sira ratat stred odhadnut urceny verejny obrat otlacky
+zriedka dcerka vedro uvarit zlozka vytlacit pilotov ranger doposial nasilne potvora mnich sukat svoji break
+modelka vyuzitie kurnik seriozne pocta panic bratstvo dazda plamen okradnut vylucene kaslat uniforma magnet
+krystal siesty sestier analyza tenis tango zvratit hodna maraton usami zaujat vyvoleny uhlie balon fotenie
+obzriet cistit aliancia pestunka mokry vynalez zomierat nahradne prudko kvalita utocnik levy trat vojvoda
+pohroma plagat zablesk bohate vyhodeny stahovat nemec prejavit prelomit chytrak chyteny vaznom jaskyna obliekat
+mafia stvoreny steroidy ludskost zradlo chlad ohrozeny kniznica lila dostupne premiera opacne metafora potlacit
+urazka spodky predavac popcorn utopit planovat britsky nahravat znacne aspirin podlaha nanajvys prac spoj vyhoda
+automat vsimnut zapliest nijak povaha tanecnik lepidlo vyprava suchu majstre priemer aktivita tajomny stonanie
+zadny tusit sarm rastlina brnenie zalozny spevacka fotit tvrdenie trhlina berlina bunda maliar zubar euro
+dynamit parov vyjdite dlzi uctovnik salka cyklus chutit ohromny vyjasnit odkazat rozdat skutok neser mode
+vyrazne linia dzob obocie prekazat monte vyplatit anglican ponatie telka samotne ruza nestava nasledok sklon
+serum trapenie chrobaky skriatok muzikal drama streda hodnost smad bana oriesok naprd cenny zver zacinat vajicko
+chodnik vyskocit stadeto ding ostrihat vlas prirodne latka triast uvidiet ziarlit servis sprcha priprava hnus
+motto vodicsky komplex chip lekarka roboti tornado power uspiet dialkove dozorca caro tour cica priorita mlatit
+vrav komora kreslit rohy chvala muzsky zvoleny technik vodka vrazit vyhladit company duchovny mladost navod
+vyhrazat daky plaza flasku taktika oprava jogurt verdikt vymysel kravata play vtaci vlkov kartel pracovna furt
+ruzova sektor monitor cistenie pravdivy fine sucho vnucka explozia sliepka nadrzany anonymny vnimat zapisnik
+chovanie trudi vnutro mody strnast pekelne sejf opytanie nutkanie zaba vyroba hocikomu pliest medii tamtu styk
+videny carovne pasak hrniec konecny odskocit cerealie vylepsit zahadne severny chraneny prepad server hlupakov
+motorka banan rytierov vers prototyp drive odstupit prehra zavazne financny posobit boxer nespis status bowling
+mrzuty prorok zmiast natrvalo privesok zavet lucifera akasi strelit zamerany narazit zhorsi sladko topanka
+fakticky zdvorily vodne trvale vystroj klinika vycuvat mudrcov zadrzany zjavenie svagor nahradny povraz zachvilu
+zaloha dozor patrat kaliber odpojit vyhnat odzadu letny chrobak tulak zamknuty tamtoho marsal jazz obava mniska
+mechanik nijaky dvermi potesit point vlamat takymito casove kruzok verzus laser rozhodca dojemne chvilka elixir
+napisany slepo dospiet usiach cochvila uplatok zmier testovat sireny rebel veliaci ferovy kasel jedalen zavoj
+hasicov strasit lampa hrabat hurikan oprav komunita vypatrat nalada baterka zapis uloh poteseny zavisli kolegyna
+vyznamne kabelka mestsky sprej gayov fraza babik posudit zataz ohlad nahrada politik strajk vydaj paty protest
+pyzamo spolok svatost stranok vratnik zlava blondina hokej milujuci parfem union trinast romanik oholit vykopnut
+spatne rusenie pramen zdrhnut luxus spln tvorit hnedy suvenir otravit mocne medicina plavidlo prijimat zlodejka
+dona umysel macko vyrastat identita tajit cezar hmota zivit nadavat kari guli liecitel skaredo jackpot blues
+bateria navrch votrelec ciara danom zviazany motela kamelot sobas povedomy pirat fizel narast strazcov zmienka
+indianov mlcanie moriak letecky juzny modlitba iskra liga tisko dievcina jednanie zazracny premavka cezo neverte
+vzbura zasobnik konom lezia komentar nebesky zradit dekan skorpion maminka plesaty zozrat zupan zlozity utecenec
+kyselina osemnast tamtym zverit urovnat makky ukryty klientka chlp rozdavat kasi story preverte nadlho kecup
+diagnoza tlacitko budik diskusia hostitel nalozit zvacsa vhod zajacik okresny facka salon lopticka knieza
+slnecny bezmocny siaha niesu prisny vydesit rodit poskodit sing kongres cata talizman lavy psicek povoleny ucen
+tamtej odtrhnut imidz organ preberat odlet bani seriove tlkot spocitat hola lacno imunitny filter vykopat panda
+idealny udrzanie zenich doska prichut pentagon obrane newton juli pohrebu nemo plet hladovat dzin dopravne
+utajene nepusti hreben bojovy trauma narusit oktober svorka blbo doplnit velit sekunda namestie pokrytec
+prispiet kurenie poslicek prevoz nasilnik poprava vanok zvolit hocijaky umlcat real nechavat oblak sucasny pozvi
+debilny tyran vdacnost kodex ukazka atrament narodne suchy omega pohlavie svietit nieze manual zapadnut zasnubny
+uzkost vyprask malokedy robotov hobby maciatko slavne nahodny skvrna vsimne indian zjavi milostny biopsiu akesi
+lebka kredit tabak tmavy zaklopat vizitka motyl vyslat palica vydych flias kormidlo zbaveny sviecka moderny
+stabilny pecivo povinny vycitat zelenina dorazit vyluceny trom name cien netopier patach nana vynimka klastor
+rozlucka vojdi baron kolaps kacka invazia podviest skener potopit usilovne hybrid sudeny nasilny gangy tlsty
+misa zalive karma konoch vojen hovado rutina inzerat kucharka ovplyvni firiem henrym bajecne fagan vrtat unavene
+ctit zviezt rola dodatok skazeny jelen filip puska saga ryza vyfajcit kult punk trave hrudnik vybrany nakladak
+koruna vanu ukoncime december vidiek umelcov cielov vyrast obzaloba ukonci hrach tamtie piano cikat matrac
+desivy pripadne guru domovy dohnat vizia budka odstavit meskal ihla delo ukoncene empire ochranca institut palit
+eden padak hoden dany spory napaty poklop mraz postar rozbor obranny sustavy sekcia morfium softver skod gemma
+rytiera zatlacit ustav vrahyna huba popisu pretekat vyuzi senior farebne natlak gangov luna maciek oznam
+podnikat mina protijed priebeh pokozka vylozit saliet drakov zruseny drobec cara nacisto chata draho vlastnik
+vydany chudy realny lesk zaujaty poctivo poezia prijate prepisat pope nezisti masiar pozadie notebook zvrat open
+susedka jasnu uchvatne zaistite slanina rata ujasnime cestovne vlkolak parkovat vojdite rabin slabo prijmem
+nakladne siedmy srdecne obojok odpadkov chyry poslanec voodoo foto gitara vyhubit melon dvierka marec magicky
+revolver nieto pokles uzol spojka unosca slovnik risa maestro navstev trup vychovat pesiak parazit radiacia
+narodit urazat mierit chodba osamele napospas prevazne pranie obluda sportovy prever vcerajsi zrusenie vyniest
+knazov nacisti darca zaloba pomocnik ujasnit ziak dilera hladne toaleta spicka nakaza pusa patkrat krestan
+predajca srdcovy unahlene stien svokra united nevidno bledy funkcne vedlajsi pohana pekelny konvoj uvod zavcasu
+vesta vymyslat vozit poziarny pismen demo ruksak impulz jete nakupit koren mavat stanok hasic kapital amater
+morsky tupy plavanie okupat zero malina opis odbor pastier priliv paradny jojo soul nabity odev darit zaruka
+prah vyvinut manever klopat hadal pokryt zasluzit zrazit namorny pozn veteran stolik diablovi hocikam brloh
+zmlatit zakusok ocino mladenec plateny kanon plod zhon zatialco obalka vystavit asteroid senat zivotmi charita
+povyseny prekazka artefakt bourbon vystava rozbity konak zhovarat zips znamost kdesi aurora potomok sefov
+kazatel ohrozene riadok sestnast volajuci pomodlit defekt mucha priechod chripka tanecny stupat namocit platno
+rebelov vonkajsi zistenie umelkyna spehovat spomedzi odoslat center krehky ruzi vymazane kosik zabijaci hudobne
+logika obsadit iron evolucia crack gral trapny utes vladny otrasny mamin uvolneny hrdinka tradicne tajomne
+statocne zabrany vychodne batozina nikom okamzik yankee utecha obeta popravit lojalny dobehnut nakazeny kazeta
+hrncek carovny pasu zretelne zbit rozpakov vizualny nahnevat pripadat poobedie ulahcit line vnimanie vytrhnut
+ponechat jazdcov stredne brusko krvava mater vyjdu neradi nicenie hodvab brzdi sacok titulok vypomoc klieste
+blaho parketa chodenie vrazdit tupec zdravo muzstvo zvitazit hlucne skuseny panstvo brutalny mobilne roztrhat
+lesbicka debata milovnik teenager prevod dozerat oznaceny katolik fnukat vypredaj pobavit trefa playboy grecky
+drobny ziakov hana predok hups wing disko tomas ponorka western spoved coby vecerne global chamtivy ocny chvil
+dojaty register uzdravit rezat akrov ocne seminar vreckove moderna nervove divizia pozvanka polka oznacit doraz
+beton grofka vytocit malba blah horko double cash hmotnost prvok obsluha kazit najomny skolne podanie sirup
+vyhodne ochranny vstupne sova vycisti terra zivo zariad vedome hnit taxikar celok odobrat zrebec ciapka cesto
+zmiesane borec minci krav naspamat somarina bunker navokol nazvime lahodne skalpel zvacsit klietka pomedzi
+medvedik dedic ritou stavba toaletny fantom nabrat smoking stupne kupele stvorka dvojica logo port velryba ostro
+vykaslat danove kupat tunajsi sampon zaves nehanbi logicky zabalene posvatny dobrota zlozenie debilne ucinne
+atentat udat popierat siroky vyjazd minca minimum vykrik fazula prisahat pipanie step labut link sval barbecue
+bankar placu hocikym spojenec prezivat naplneny zarucene prerobit rodny slimak zamierit druzstvo hrom jablkovy
+samotar svagrina zidovka punc chybny zalobca tenky epidemia pokrytie poucit konovi civilne nonstop zbabely
+ocelovy dlzka pripoj takouto poskok spredu ovca socialny samica blato ponorit zaradit vesmirny zabudat polo
+zajatcov prerazit tanecne medvedov dyka ulovit kolonia vyradit stopovat svedci flandra chvalit odvratit zakazat
+zviazat celkovy spodok strkat poslane funkcny holuby karavan zdar zidovsky kakao puzzle hadov upon ponizit
+retazec zlomok vsimat prehodit klucovy pohryzol zajat klam esteze zrucnost hala doktorat bojisko hrobka debilov
+sibnuty japonsky pustat karneval uzitok ukonceny vaznica chanel prizrak bleda srot podrobne oslovit vychodny
+dren zenie dosledok vypchat beat podvrh priazen predist istota rontgen hrozno haha amara hovien zvonit napln
+nevhod bunka unit vypis nazyvany prepojit pren zmiernit bezec pase poctivy vybav fizlov vitazov prives sudcov
+vyhradne tucko kokteil premena dopyt vasnivy presadit lupic ochotne robotnik kriznik zapadne belochov hajzlov
+judas spinac cestovny parom doklad lekaren letectvo vyparit flora zvratene poznanie zasnuby blbnut hladiet
+nazvys letka ziarit sirena konicek kemp supera tristo ponor rodinka divoch milencov tucta zastava ziara zmija
+teren zakratko tofu budicek pitva vyrazka povolit zdanlivo teror henrymu zdrzanie susto cherry fyzika ventil
+plece kriticky kostra sprosti nanovo pokyn prutik azyl magazin opici komedia odhaleny koktejl ropa obmedzit
+spasitel salt zasit stadion ukoncite cady cukricek koroner dostupny mestecko vrhnut dileri kohut vzneseny fair
+izolovat gorila ozran bozsky brick navonok sala reaktor pozorny hanblivy naburat spica drene romantik naliat
+hanka sedy ustrety crevo otocka clenstvo serifka mrhat studenu neskodne hneda puma praveze zvladat obidva niekdy
+symptom moralka plavit turista dilerov faktor bufet sien audio citovo vsadit rasista bezcitny volakedy zrat
+vagina macher perla narkoman suteren nervovy ponho kacica cesnak talian fenomen balkon derby piect idol veronika
+obalky nieci pivnica jedovaty osetrit smrtiaci pretekov poradie natocene levov kric prevrat zaniest casa homo
+aleluja staly vcela kuziel cary ziarenie posobivy zemiak zvany smutit hovorca hlavicka naprosto holt espresso
+opera nieste nadanie ochran umelecky kurier vodny skuter operator krstny bojova scasti skrze obvaz nosenie
+kvalitne opuch cumiet imbecil pohlti slusnost banu dzinsy pera mechur nemy ukor namietat kuzelne izbach luxusne
+parok rundu vyvijat zabehat nasrany santos kvetina parket naruby koktail nastat municia masla posudok dive ranit
+surfovat nahod napojit pocuvnut piratov amulet strucne orech reflex stvorit svati vlajka kreditne komplic zdola
+pokryty kanada tamti donaska kazen klaunov osol laket schvalit prat unho nezny horor hrdo crazy namoceny popod
+vlakno zazelat ferovo komando nadacia zlyhat nadoba podarit tmava ozvat ramec kvalitny zralokov lojalita utratit
+nadarmo zdrzovat mast zurivost streleny funkcia docasny hlucny pipka konto sucha hudobnik rodne prislub citron
+stredny moralny zvyseny chemia mierny zvitok kvietok pater protivny naval unikovy vrstva chumaj usvit robenie
+predator letak radit plesen rozvoj utulok znizenie zatmenie pena vypalit pohrat mrhanie dres face zblizit
+zarodok zuzit trenky overenie paluba vzdelany narabat armadny chudatko ring medailon vytvor trajekt pozde
+povinne slogan latinsky zavist cervenou baranok vyplata oplatit hviezdny pripit hijo moslim cudovat opiciak
+zatah idea postavat inzulin svatec vyviest naplast vrcanie vitazny tulat pocitmi naprav oranzovy havaj komik
+zapojene sopka upravene draci tucniaky vyrobca juni havaria hacker patron epsilon odnikial povereny skratit
+tarat zvaz klesat vtom mustang podnet zapadny rover parfum hanbi staro mexicky zizat vana zrutenie sound kaviar
+okres kovac konmi zmesti percento hlasne minat firemne blazinec zosit farar standard jedal pomaranc zurivy
+pocitit zachoda cukrar kempovat skazene sipky kasa zosnuly margo strasiak vzdusny stvorene kupe paste rura spisu
+zasahovy prask vlhkost station skrina naruseny zapcha srst prepitne spionaz slizky sporte vklad chodza piskanie
+skip tabula spionov posilnit vrieskat apetit rudi najaty rifle ostra zastup verne pobalit vyboj ovocny chem
+uzaver strazny zakopat nasilu rodokmen novo roztocit telesne hadanka gangom unoscov dialog ukryvat kobra udrzbar
+vecierka nahodit stabilne stade zhasnut poukazat posmrtny spodina egypt uchovat zohriat mediach sumy trestat
+robina moda odhodit dusene priepast sonda vysavac golier odradit poulicny plytvat kuriatko sonar miting trasa
+splacat porodit skladba dzem sefko nozik dzban nahly skatula lizat ohavne vybalit odcinit odskodne malik obdiv
+sudkyna uputat part prazdno pestovat chipsy cuch stadium rozpis strycko editor zadom skupinka popriat jastrab
+celust marcia platba budovat odsudit schovany rodeny zeleznik ocot janus masina prizemie jericho hostina ktosi
+sluhov zaviazat bohac uskodit kopnut pamiatka sokol umyvanie archiv prirodny priviezt lesbicky palba depresia
+prijmete kupec sedliak vyvadzat aria pichnut plachy toni sabotaz kanoe ubohu pikantne self operacny pesos zobrak
+krmenie spajat spusta prijmes klamanie fyzicka vyhravat cola patsto urok utesit vosk door vrak zvezenie naloz
+spisat veselo zahad silak mrak uran kritika molo navzdory privolat chopit rand smuha necinne slubne terminal
+odznovu boxovat strhnut odklad vyvinuty bezcenny cistic usek tried vytlacok trip pokanie cundra sluzobne
+zartovat vizualne sunka vzad orange bobo prepnut must pobliz sane zoom nebesia prepana kappa limuzina vazensky
+samson uvaznit zebra upiect odkladat ponizeny zberatel narkotik zobralo vyzbroj tamtom rybar chlpaty casovac
+mlyn diablov prihodit okamzity druzicka vypadat ultra panicka bodnut prestava strojcek nerv drobnost zlozvyk
+tata oltar dharma tech filozof pisomne akusi alergia bean nosic posilni svab dron striast ktoze databaza tretina
+pozicka urazeny stavebne tinedzer zmazat nachytat deviaty sladkost zelezny rovny vyrusit arabsky krutost kolik
+potrava cislach utajenie zostavat paka sortky zvolat pritaz pomylit letovy pokladni tequila syfilis kovovy kruto
+intuicia padavka prosty sirenie nemehlo modu chybne februar skalach spokojne kukurica oxid drobcek uctovat
+slovne zaisti mozgovy sopliak vypusti dvoje dolarmi rozobrat liter skaut titani dusno strava divoko prima
+nakupne skrysa brit spustime hanebne pocat popredu plasti garda zvykat ranny umoznit pasazier sklapnut anomalia
+tvorca carodej korupcia klopanie nadany nakratko tumor bistro sexovat podfuk krajcir clenka dvihat tamtych
+risknut fajka alimenty dusok rebro poslusny zanedlho predny spusteny predlzit bran sedan element tekutina
+horizont platene vtaca chute scot herpes straveny paranoja deticky farebny obrazne fikcia siahnut zezlo siroko
+ospaly carovna moslimov pomateny ohlas zhorsit gril nadychat zavrat safari podielat menic premoct vystraha hadzu
+archa lupus skade pohodlny tragicky patka privod zurit bludisko skladat narobit odtien skakanie danovy vyvratit
+obeh makler vylucne smrdiet vlasok vtrhnut tuhy rodeo kaucia lozko kociar predany luxusny dealer behanie plavba
+kupelov uctit cisarsky zajazdit blbcov prehanat kaplan hriesnik para posvatna zadat takzvany kridel patolog
+mnichov opustime pohladny dakedy realitny sopa stlp cili stovka oviec kavovar potriast zaspi stojan tvary ohnu
+rota vycitit dlan nazvi banikov siesti traktor hneve svatyna kadet stupni irsky biliard bombovy zajaty kiahne
+saman umrtny zabaleny citovat kresba chytanie vrany zvrateny schladit sucasna napojeny vakcina prapor rusny staz
+prinos zavan uraz plochy zajace kometa klobasa kamuflaz videi poucovat zamerane bych upraveny posla knizka
+rozvijat chemicky opriet potlac superit master rozdrvit vysadit atlas porada lavo kopanie tretou otroctvo
+porazka uzivanie dlzime senzor odpocet opatery lice legalny namet suvisiet hostinec zalubit zakerny paradox skal
+zahajit melodia menovat herecky mejkap zvalit basa striptiz hryzt dolores zradcov strucny bejzbal pult spoteny
+tvorba zakric hlasny utajit odboj faul nalez zasluha januar nacvik obyvacka budit lahsi rozrezat lyzovat vytazit
+vybaveny expertov sporak podzemne rocku tsunami hnoj vznesene zastat myska olovo revat deka vypite korunny
+obtiaz utocne vred svedsky dialnica uvedenie chilli stvat zadocek vracanie overene vychova menovany vrazedne
+danielom povab poleti vodopad presnost ubytovat nazmar baze zber recepcia vybava lavak pierko vyzivne halier
+duha narazka modny rybka dcer povediem smena vyslany podpalit vrazdi gama vratenie uctovne dusit chas imunny
+opustat radiovy darcov vlnach palenie samota pivko vaznami papiermi konzul posluzit podly blokovat majstrov lama
+potit vyradeny ladovec roztok medaila patriot prielom listen papagaj hento triumf formacia sedlo ester proteiny
+mentor pravdivo bahno slabne science dostojne rusno volicov levi osina zraz aspekt uhadnut trapas sumo injekcia
+sebec odrazit opona dopravny meranie milionar rakva stihat vymazany vahat sejk klenot jadrovy prilakat svedkyna
+srdecny potapat software kram vymen prisit malicek podrezat stvrtak ironicky herectvo sepkat vybehnut lubostny
+meteorit seriozny putnik spot osviezit vyklad sada uspat syrovy hangar nalakat zatvarat svit kuzelny zvrhnut
+kozuch special dokoran merat gazdina obedovat anonymne nariekat necudo hrdinsky obrie kazat domino yard lider
+flakat krokodil masovy valcik kebab odolny vyzvat zelenom tradicny striktne vybrane susi hemzi skrecok maznacik
+odpustat zaplnit dielni cafe trepat vreciek baranka odputat fraska stereo husty mravcov uhnut akcent havran many
+archive tana nacuvat tazsi vzdych svetelne tyranie tresk zbehnut ucta viazany prelom uvolnila mara kupeloch bach
+reklam fiasko venusa sukna krabicka replika schodza dobrak mrkva spaleny bicie highway pokuta uroda zeriav
+stedrost pasaz figurka prekazit bohatsi zulu stitok nadcas nelam soda mlado nabor striel timovy sahib lodny
+zjedenie nakladny sachta napchat rebier miera vali kriticka zmienit kris sponzor rimsky panictvo vytvorte zimny
+rozlisit tiny prepacit tiect galaxia obzerat zneuzit medzera vasemu vymaz pasa kolaj hocicom sekera miska
+pedofil regent milsi suvis siesta analytik opaku kraliky snubny namierit toxin bucky maxi zmerat zmatene marnit
+vznasat losos schudnut zdoverit hrstka osla vyrobok chudakov doktormi admin panaky vzdusne prepis riadiaci
+bankrot bitkar amin zhoriet blizsi odomknut pravach opicka sviezi skolenie priputat poslicka tesla rozkos
+masivny browning masko uhasit skautov zatajit celebrit obuv kokos rasizmus bohacov zdanie poletime lamat
+vyhrazka britva sucre tekuty zhnit kuraci matika krab tvrdsi nesklam vcitane bubenik haved opium skrotit klesnut
+trust kancli stylove vlhky hravat axel uctievat sniper ciarka hadom vyhoviet helma ponuk lanom holy stanovit
+konzulat mylady zvieraci arab tuzit mastne hybaj kupon sterling unavne stisit uznavany pokorne pospi vyhrabat
+vaznost mrknut pritomna ostrie podlazie slak protein otravene dlhodoby gulas zuvacka priznak half vodit prenasat
+uvolnili toxicky plynut chatrc tiket nezlepsi foriem rokovat zapasnik miliarda spinavec predosle change komiks
+odpratat pristary zaisteny dozriet vykonany vospolok pancier hadz teleport voza volebne rupii ocity holic plazit
+uvedeny rozrusit chemicka patent prievan klon sepot servirka choru mediam bzucanie rozlicne vyrezat vonka
+horlivy divocina muceny atlet lesny dzungla jeep prinasat kupa zdolat graffiti umelo milenky vypnutie hrasok
+nervovo nabazit dokladny zasterka prudky haja vrana vyzut pecenie pisaci ponukat desiatok torpedo poletim
+pochutka uvolnene nafukany dosiahnu prisaha zrnko nemoc siren psisko zarmutok natriet rubin desit upalit vzit
+oblicka chlastat parochna fialova kopanec pamatnik predohra dobyt nizsi pripisat tablet hologram vyhadzov
+potapac jama nadsene metod platok obeznik viola islam komornik ustredie vlad mladenci podraz utriet utisit lotor
+zdvorilo pisane kurence hlaven splnenie maskarny zdrzali dejstvo pochoden mumia press tazit odbocit ukecany
+xenia samicka gulomet unava hajzlu knazna katalog zamienka zajko truba prosba tycinka sume svihnut tuniak trvaly
+guma tabulka ramien brzda pridel odpisat vyspite iran zostarol vyslovne liker kolni volnost teleskop vstupny
+objimat otraseny horna zadany zvysovat lian krdel drina sanci pusta utajeny bajecny vypytat cerpat doobeda skaza
+donuteny hades odozva znudeny kojot sperk tich fanatik polozka zahriat panboh operacne zburat akademia neklamte
+saleju stajni povolany summit norma slabsi sovieti flak afera zostavit memorial zospodu pobit prirucka strazene
+remen stavany pelikan dazdom krypton zahnat kretenov plocha ohnivy studni manifest chytenie testami snezit
+nazvany dlhodobe podrobit horiaci ziskane vulgarne cibula ublizene prenosny vedeny nakazit skrc babrak lest
+lupicov bydlisko neide horsky uboho zrely drogovo karton presuvat jedincov znalost veno rypat zasadit zrodeny
+ostep muzikant holenie doverny zeta bublina hadzanie zaspinit vyplakat ananas lizatko zvrhlik pozitok criev
+biedny recnik trhak svedkovi hocicim dozorcov objem investor opravar duel hodnotne vasnivo sedmicka smerovat
+otacat aukcia naivne divit ohavny zhanat svih zmyt ubranit mesias cigareta podobat komin prales poradcov robene
+popijat nalezite slabina pridavat matador buchat servus rezanie motat vikar holubov takticky klapka obrusok
+svetelny skazit unikatny intelekt popolnik ctihodny fyzik pichat osmy vafle myslene uzky sake nasadnut zmeneny
+mana ucinit minulo povrchny spasa styrom odsek zliezt oprat senzacne penazny ohovarat oxford naskocit vini
+svokor smoliar krmivo komercne damam komare skolka flaska titan naraznik pekaren civilny rolky samuraj trhat
+satka pumpa beda desiaty vazba dosial riadene koncil puzdro klebeta divy uchylak obilie nacistov sifra strazeny
+drop zrno strkac podpalac chytro odmeneny zoldnier vzbudit kazanie ruhanie jazdime chapanie podivny potok
+negativ triedny nakopnut slucka georgina vysyp ziskavat mackami mutacia spamatat remiza hovienko otrepane trkvas
+diktator rucho uznany kamenne modus vykop chudoba vrazedny vyskumny bohvieco pakt cerveno jasnost prastary gaga
+citmi zakricat nicitel udelene podpisu zelezne tava obranca podvozok unia sestkrat ocareny vitamin banket
+uchadzat studna picha carovat vyliat pece brandzi klin vrtak marx rukav konar hromadne zdvorile pecate chat
+blaznit pike pomocne domovnik ignorant vodicov nahlad drahokam vliezt dvojnik spirit banditov rukavica fuzia
+vykupit ututlat unasat zaskocit komplet graf vyrok cement vinnik zavidiet beloska tabu peci letuska kviz pykat
+kocik vzniknut smetisko sluzobny usilovat singel ulet stehno dusevna kolien rozvinut sekretar opatovne zapocul
+umely paserak oddeleny hodnotit ulavit maler viking sivy zrele lyra hrubo vybusne haleluja fukat zacatie buster
+krst okienko tampon vymenny pomocny dodavat stadial vysplhat bytie stodola platna obyvatel frajerom podle ulomok
+povera pokladat metal zmocnit hrot ozvena suchar vtaciky konicky lazar varovny ilegalny poucne zavisiet zanik
+radny slovko kridlach internat zmrazit frajeri cynicky kare stekat ockov striga relacia tlieskat piskat ohavnost
+slachtic intimny tabletka extaza stojaci zavisle deva necum natesno trdlo sitie kefka vpustit adopcia certu
+uvitanie amor cicavcov barak fontana stisk zasada hotelovy povabne cotton modrina kolt udierat paragraf udelit
+akvarium krtko pohrebny tvaricka umrtie dobit bing sliz kurator uchranit silingov obeseny dostavit pasmo mulica
+kolobeh bodnutie buchanie cistota eunuch vznik dzip kritik beryl zast krivo ulozeny ocistec cyklu filmovat
+panama pohlavny strihat sustava bene ateista joint tlmic diar mrziet mutant vzdavat mociar galeria majorka
+utocny necht fandenie reve vagon ozivenie genesis sebaisty mrzak nazriet dusevny otlacok vyznat nacrt doplnok
+pluk odvdacit pasta kofein vyvar columbia rozkrok hlavolam ohrievac posediet vydavok rozmer jedinec prom plavec
+slnecno sputany auticko podrazit zazvonit sved chudinka postupit vdovec sibat pokorny stupla bulvar zasad spatny
+udrzovat zberba recicky obsadeny vkrocit stavitel dravec prihodne selma horn loco rest opraveny pozemsky sediaci
+biologia diplomat sluzobnu kory skromne porcelan vypisat hlbsi pandora odolne pass slipy vysat bielidlo odviazat
+omsi honorar jazdite zasmiat vytrvaly stykat agentur cholera konik dbat bocne chudera chytak listie zalusk
+versus stavebny cakajuci skokan tesny ockove tekvica obludne zabal elfov privelky zrucny urci zasvatit druid
+najme nasadat licencia zihadlo marenie loteria kanadsky odolavat hanbite kuriev zajest vykupat vylakat kralikov
+embryo krocik senora vytratit ochrnuty maskot prasaci senzacia otrokyna prijimac cisterna hodinovy spustac
+solidny bojko nevolno realista lakomy vibrator stopar areali vedkyna uistime safe hnojivo cnost kamerovy holuba
+bariera spovedat osobitne polcas mliecny ozrat prienik skory muzika faraon posmech zakrocit plynule trtko
+pyramida dostihy starcek hnat trend zasoba pracka vzostup jahna takito duet husi morfin mango cudakov supa
+chodzi strpenie arzenal dojest rizoto pedal riadeny spickovy muznost elita zamiesat ihiel aktualny honor indicky
+blahobyt dusik amaterov prehovor teplaky natvrdo arabov zostatok uzivit nektar vybusny hentam spenat suloz
+nekrolog odvetvi poruke dodavok foot sukni zahrnut desivo atom vyhni casovo emocia plastu slzach zvolenie
+zmensit bezzuby snezny kaktus zartik bitkarov stvrtina dohanat zhodovat dandy odhlasit chrbtica pankhart dilema
+viazat tahanie stvorec ambasada legia takzvane obhajit adries krutit suprava ocisti jedni rybnik nalet dezerter
+hazardne tesar zrutit chodiaci rachot biopsia predak klima baronka konsky hriesny rapidne klip zistovat alba
+hasis dorazne kotol schodzi cassa redaktor kusocek nandu bora sumrak radovat mravec panko zoradit dlhodobo
+odvolany poistne debut striedat porotca zobrazit dvihnut pocetne jednicka lamanie usmiat boty pruh kupcov pribor
+medvedi balboa podnos kouc vestec pipnutie voni rozbalit spachtos vrecusko strka flasky truhla slza koleda
+interier udel marnica dansky pohlavne mambo rebeka plostica kolekcia hlasovy bobor odborny polu skot ladin
+zostrih diali ulahci rumu jarny navarit pretekar humus cudzinka keks ringo obetny bubon plota hrozivo siedmi
+trojica zaistime zadobre lutz hipik cirkvou soba kazducky podane zrychlit nadcha vreckovy trus kupci cerpadlo
+neurcito obklad urcenie razia diabli absurdny trulo diabetik hlasatel stihanie krater tory nocnik vzopriet
+odistit drat pracach panak vrucne muci kratsi ovsem znalec dopravit zahreje uchvatny pekiel nasili jahodovy
+ustava forenzny diablova aura zbity jablk namorne vykladat pchat uplatnit nevrly krajat gala smrnc korzet
+fashion odpisany rozlozit vlacit zapalene historik letenka bandita panenka pekar image africky zasuvka nedelne
+ramus zucastni svetovo zora interne smotana spachany rybicka zotavit opacny ucinny harddisk dovoz vajecny samci
+korejsky region band vyplavat chmulo burina uviazat skladka sichta doviezt trieska strelivo bikiny povrchne mako
+zvitky favorit nasadeny zraloci vytiahnu horucava akymsi macocha zapisany lasica pobocka sulozit kriket kaplnka
+parazita tolkoto zavazny okradat jacat trojity krpaty krizik stastena polny dejepis zmrazeny atrakcia hlina
+alain zostup pretocit zvrchu zmylit prezerat anticky chvenie donasac tehotny profesia odysea vyprat prijmeme
+palubny pochybne dialkovo cestnost peciatka dilerom magnat izolacia vnuca nezaujem rozklad sacky colby flakac
+draky naliehat vyplach volebny obratene hroch kapusta vnimavy jesene oslabit zhrnutie prisun portland lakavo
+uprene jazdenie zaziarit detinsky kanclu podliak spasenie chyzna meat basta vitane pazur odmietat frajerov
+plynovy muzicek dozajtra talianov rimanov hypoteza oblbnut tesnenie casanova hormon ziarivy urobeny zahladit
+lovenie koma vyskyt chlebom zmluv ziarovka statmi golfovy zmiereny odlakat atomove svetly drzany prilba navratit
+market bordeaux zahmlene trenerka kabina dizajner stretko stihacka lump sarlatan antena brink chuligan vzniest
+zazemie objaveny masove pribytok valat pociatok ceruzka skumanie primarny uchopit snob osmicka palicka ohnut
+mach vtacatko poucenie splneny nosac paze odolnost skorovat capa ruch zdrzi frak dialkovy pegas recnicka kolona
+europsky dostrel vonat vybrani dvetisic prasknut kyanid babam prilozit nanuk slzny desiatka zrazeny teplomer
+brigada honit usili mrazu zavodit usvedcit zriadit cervov minutka skrutka kripel pupok ponik monokel kokpitu
+vyletiet hrst obec utvar hajzlom superov pechota platnost fasista tykat padre veterny flirt porusene harmonia
+krotit spionka vykrutit krcma ocelove slang hasiaci vladcov sralo zakradat vypocuty viazane hlbka bozstvo bohato
+zhodne zvukovy ortut zitie pasovat splynut povozit utopenie monolog mudrc deviatka celkove kupanie zvadzat
+pozemne homar zacielit horny kolotoc zradne pritomne holit panakov vycvicit gram nesuhlas pridavok grazel hladky
+vrabec leopard platny chvosta rychlik niktos gramofon doliat takemuto xiii vidlicka cervik skolnik lezenie
+starcov rugby skrat otcim nadmerne hrozivy surovy ocinko mikrocip svitanie besny ovecka dlzil autorita paralyza
+rozbijat albin pretek yeti zalm dimenzia seniorov ucenec nastupca buda cudacka odpojeny komfort ruseny nezvykle
+zapaleny ponesiem stotisic odoslane potajme oska unikat vesat dreveny piercing akne tehla chytac jednako akejsi
+hlavica mixer vzajomny preslov zistene zakerne radostne vestkyna najazd utahovat fenix tamtymi tepna plucny
+obsluzit splhat travenie cink vtipkar restart naramne vojdu eben kruzit mudrlant listina mrtvica ruskou podnebie
+cernoska zaliv kupujuci najomnik delfin makko kovbojov imitacia uhryznut polepsi citove kacer uskrtit narek
+raketovy tepelne ruzenec zarez tiki diktovat sokovat utahany lenivec uvitaci lokator vyznanie mamma sultan
+vyvliect skenovat opar stupidne joga fazulka fialovy ovladany schod rolnicky nestor oklamany zasadne sputat
+bananovy prelud zbaleny prvotny profit zakryvat vniknut kotva vcitit vynos drzky dohovor lyzicka limonada
+platenie rybarov vlhko horne brak zvonec neustaly chodcov zmeteny signora letec doruceny tetuska vyjasni snura
+pijavica deviata poleno rusne swift ocarit refren priradit semien smradi zobraci firemny rovnat koridor bedne
+extremny prerezat rozputat vyfotit obluk kora pasme vynajst poistit tigrica gauner rajon ovocne gill vylupit
+zoci vymienat udrzba povedies motylik stipka prsnik mocit nasit zakopany vypratat oddnes podporne penzion znacny
+klamarov osoh opatovat dedicka sled vnucovat leone snaziaci rovnost vsemocny seno udaj vzpierat skakava crash
+shop klaknut kvetinka horcica bieda zbavenie tesno zahuba poslusne nehybne koliska simpanz scat vytoceny drvic
+udusenie pracicka satna polarny umyvadlo ocista pazi vysmech kapsula prihoda labyrint bradavka ucastnik lavina
+hody roba stanovat vzdialit zahrane fetis absencia chaska kokpite kryci divak gepard kelvin plemeno zhrnut
+nakrucat macy paroma plachtit silo bavlna hadi malicko ovladane lisiak vchadzat lambert zverejni zdvihat obvykly
+zrovnat bolestne jednota obracat pomnik fajciar zhurta narodene volejbal platky stupnoch cajka kupela omameny
+tehal hurt taborak upadok globalny vypad kreslene balicka autorka dolapit chichot obydlie podvecer odveta filipa
+krabov gigolo hocicoho zaskok lekarnik krizenec vyzvedat reklamny anarchia pokasle otazocka enter odplatit
+ovladaci remeslo stravne stoziar kabinet kricanie dedicne utiahnut koran porad odtok nazvite napodiv kopka mnau
+teri tlmocnik autorov povstat kritikov hokejovy objektiv odmenit polepsit podporte upenlivo stavnaty farnost
+zvanu lymfom poisteny prosta korienok broskyna vyhnany postal skadial zahynut parta zabehnut slow muzny tora
+zadanie edicia vazila siva uhorka vecerny metla osada jednych tribun imunita otvarac eskorta barmanka gambler
+stazista vsivak jachta utracat vojacka utopia bakteria zakonne vozni otoceny zbadat valec veltrh zamenit
+vystizne skunk polom podnajom bezradny topit predosly vichrica areal kanec napadat mafian pohanany bezmocne
+plachta hodinka kulturny zvycajny pstruh bluzka obchodik adresar weber nutene macu huslista stuhnuty gatky
+popritom preckat obnoveny holubok hypnoza rozhybat odborne prikazat ohromit haky corpus klucka fesanda kaskader
+zrazka boztek hematom kozub utvorte karat pesiet akcny schadzat tekvicka parohac arche vtiahnut chlebe exemplar
+vplyvny zasunut porezat brzdit siska barbar atase vyslanec pervitin rucny beziaci polrok odrezany magora kolecko
+stedro fabrika diagram odohnat padly kontext bitunok meduza zirafa prof laserovy dolezito pribrat upal ziadany
+mamickin skotsky svrbenie bankomat handra rozculit bojujuci pauzy vydierac starena stupanie radca catering pusny
+ohybat vzchopit rovnica pokaslat nalad vaza sebaisto poletis monument dispecer trenerov swing namieste odseknut
+holubica golias ohnisko schema ciapocka nahrobok ostavat kati vytazok necit muska rybarcit pokrm povysit varuj
+lovkyna dosvedci veniec hakom pobocnik ponoreny motorovy uhlov skvrn hladomor baran hlasok ubytovni ubytovne
+sabes stylovo placky arzen arch balvan obnovene olivovy maznat detailne fama dialogy kmotor jelene corps etika
+civil strelny tran prevazat ejha anonym zamiest primat klik preliezt tlakovy spaniel zivocich maniere cielmi
+atomovy nalozeny kultur chodec plnenie invalid anno utulny smely stet sabat razne kozeny smrtka vyplod pomalsi
+hergot grilovat avokado uhlu dazdov poklona najmu odopriet hnusak oznamene postrcit semienko nasadene dzihad
+kamienok doriesit skorica kocurik rotny omeleta gringo chlapsky matkin naviest jacuzzi prasiat finta naladovy
+preprava nahrobny kapucino utierat koru diesel sfuknut zdvihak hackera koser zametat pomocka nacierno nakrivo
+rallye udobrit komar uprav nakres svincik byvol fuska zabran naoko mucenik vyucovat dozit foxtrot prebytok
+napisu buchal namaha zvane erupcia vazka vymlatit udajny vystavba raglan branzi mentalny neprijme stopky mott
+vozen android cumel cuvnut zajatec paprika pronto ostnaty zalud vandrak boxera rasove vlacik bram tromf farbivo
+nafta siling spinkat nachylny maca notes proxy vyspely prisada lovecky nacista vizionar malinka bocny vynasat
+klepanie holica nutnost expres zosilnit vylizat hackeri chybicka uchadzac atelier zvazovat panou vystrih horak
+zosaliet kmotra fondue rozpad vitazne smazit troje stret spektrum leda imperial zovretie usetreny herny svalnaty
+natoceny zaviezt podrobny drez slezina popliest matne vrata panej mzda senorita poleva nakladat sekta tribunal
+deficit zlostny lici zurivo hysteria metan vdacne zlozeny milicia samcov bratanec nicomnik serveri zabavac
+plosina such krizovy tenisovy outsider porotcov analny delfinov blcha migrena baletka fizla hlasity astma suda
+palka meteor kanister puder monopol braun ostatok globus formovat ukrytie prognoza area bypass potialto homare
+leukemia zdedit mech podarene galon pohryzt triciek vymanit primator chapavy zasadny pucik kolky zvazenie mola
+ustavne stylovy videohra sanky treningy salsa akcne osypky troll sucitny nonsens podivin uhlom odvcera vojacik
+povoli ziza klacat ustne chemik rozbuska stvrtka husenica nezmesti zmiesany vytacat tchor revuci odstupne
+lordstvo okorenit zoskok byci ocisteny vrchnak malaria nepisu pusinka stetec stopnut zaluba majoneza prasivy
+drzane entita vedene vyvencit nemesis slusi siahat zbabelo prvak dobity dielna svihak napadny scitanie notar
+amazonka hosteska zubny lotos tyranov vzaty figurina newtona varka horoskop forum opaleny cigan monstier scen
+trenie antrax smyk omsa naladit odlozeny vyckavat vysada hocijako lyzica vyberavy cteny primlady bazant zastanca
+nalahko dovtip ritka spongia panicky beznadej nausnica spevakov tang sucet ucinnost zabavene tlacove prelet
+zahrnat hasicsky exodus plantaz keksik rybi kateter kalich obstarat svatica signore prestiz drac trhanie
+tlacovka taranie sima vidiecky statku pare export zotrvat bitie umrtnost pokut patraci olovrant krajania iduceho
+sajn placebo rozpadat vniest telesny bohovsky rozhlas vadny husto zalostne dlhan taze zapierat svalovec sporne
+starnut prefekt surovec plastom maliarka inventar vanilka kamenny playback moped hrajuci novela lubostne kupeny
+vlocka skapat podzemny macaci sklonit pohrebne odbocka spotreba roli zaruceny augustus vyrobne stovak pastiera
+sufle fakulta vyvetrat vysinuty mohutny vpadnut brifing kryty ukazkovy odstrcit polahky sliapat prudenie dogs
+ponesie genetika splateny hlodavec maleru cynik pravak finsky texasky narez casnicky fakla lakomec zapajat
+zakial astra cezara objimem vitalne zaostaly curakov vypocet snubenka venovany dvorit dazde zamykat kapacita
+buchta rivalita dedinsky sklenik hojnost rozny erekcia blizkost vylestit hnacka duhu dakto vacica maleri babros
+bronz spity marsala enzym salama waffle dynastia zastavok tyfus fraz poslovia regiment takticka logicka obnova
+makkys neidem klebetit uspor obut drziak cenit vedomost okusit kliest naladeny slepec edem zradeny bodnuty
+pokusne hundros ulozenie lososov zneje odber ropucha cervenat dajako parny vinne otvaraci citatel pohltit
+oslabeny namahat schodzok chrobaci zloba reset azia thriller ziariaci hocicomu uberat zatykat pohybove potopa
+spiritus vreskot psenica rukovat hovadzi bonzak pluh rodisko skratene aligator cukrovka premrhat sekac neurolog
+oponovat vyjednat samopal vzorny zlomenie pretym public merac uhlik ritualne zafajcit druhovia uradne vybit
+kradnuty rezen horlivo vesiak podpor mela barbarov zohnut vsimavy povedu rozmar vakuum statok lalok dotknuty
+bilion tmavo asponze vyzehlit putovat zlozene koncite lego batola jednooky skluceny peniazky potenie prasivec
+leskly vizum plech povolat postasti zatocit smilstvo vyrazny paliv sigma vycikat lievik buchnut pradedo oralny
+priucit pozmenit nadejne ideal obidvoma zrana dorobit snorit zavadzat sodny seol prudit kosicky terajsi vulgarny
+eros urgentne temer stavec rozpor dedinka odkopnut slepota obrateny steward zajedno vysava posnazit modlivka
+zachova aktiv paroch hreje oceneny rampa strelene mrazeny dracica dancing vata ujat larva sefovat delenie tuba
+frakcia sadlo ucna juice senzacny tlacenie chuderka parenie balzam anal dlato duty zabocit sperma zamavat
+uchylny mokro dedusko rolnikov odstrel zastupit popkorn kravin kanarik princov nekale plavcik popisane striekat
+zatazeny hospital nervami dospelak vyziadat vztyk zmiesat akehosi rosewood pohovka zvrtnut pozyvat baklazan
+dotaznik viat zahanbit kriciaci finalny malinky jantaru vybraty odvetvie ochoriet ciciak ovonat lanko hadica
+mata tutovka obrubnik omraceny uzmierit svalmi bludit naklonit strykov dychtivy horka zaveseny rozmenit tepelny
+naostro tykajuci nevera ekonom novina poletite zalostny mnozit vodik udusit citenie zdrveny tkaniv napor zjavit
+sliedic zasili ihlach zaplava hrbu maznanie postvat vrtanie surf turban kimono nadbytok rockovy drzgros ocitnut
+twist kobyla bijuce pata deviatom rysavy hrdzavy kocis upevnit citlivka dokazovy hackerov vyslys vyvrhel pachat
+chranic karmu omracit ubrat polsky toboz nedelny dealera zrieba nakupny soferov sekat dekanka papierik truchlit
+tulen totem speh snimac ciastka tamtou vratka nesed truck natlacit odpich ubytovna dlznik trenirky pilier
+casnikov vybabrat hulvat hodeny komunike dunenie karibu trhac opisu pohadat uzas uskrn nestvi inflacia trubka
+magov bridz chodidlo slintat plasta schytat placenta okolkov hajit pyzama mroz labilny rody styristo zapletka
+zrod retiazka stupidny gratis rastuci odbehnut driet pozehnat detailmi varovne wales cistotny myriad plachiet
+meta rozbitie vkradnut treska skokovy kurciat poslom fariem formula chlor morcaci neserte ciganka dostojny
+veslovat cicero tona masiek imelo audit praclik prebit rybarsky demokrat nezaspi procesor svist spendlik
+relikvia zosadit knucanie poruch pokrvne abeceda uchylit clip slany rozhodny upresnit sedativ oslik sarkofag
+cvik ubor parit esencia desiata salto pilulka zazih paranoik mozgami zaner pribuzne zaklinac prvotne debna
+overeny sekana polovat myslitel smetie usiam stupit tahac zapisu desiati basebal cigar sermiar usne komnata nona
+kybli zargon nastolit vydrhnut jazierko cvak donaha hardware skolacka obidvom dotycny fiction svitat rybolov
+prenajme kabaret metrovy zhodnut triedit popytat dohod brunetka ovzdusie gulata zuba mastny porucnik okovy
+nahrany stihany mocenie obklucit kobylka jaguar slonovi hrozit riff pernik chov utociste sokujuci chutove
+smokingu katia nedlzim prenajmu sten genocida plodnost zhluk rozpaky karo krys lopata odohrat odpadnut vetva
+odvar pochybny zbezne magorov lono uhlicity soch chic macho rusna jedalny pochvala lucenie posero`;
+PACKS.en.modes.bezne.w += `
+right come good time back look take tell need people little please love mean sorry give thank sure thing help
+find life work wait stop call talk thought home night great better told keep long leave money name place feel
+father made hello nice believe girl fine thanks kind coming house every course stay left enough came mother
+wrong world might three today listen hear remember show else kill talking found getting care looking woman went
+dead mind friend best hell morning trying together family real without baby room already move seen live miss
+actually once ready head used idea knew hold happy door brother pretty took haven whole start since wife days
+guess tomorrow matter meet bring tonight hard alone school gone saying phone play problem open hope face until
+lost police excuse turn business case true heart soon worry later year watch music hand probably doctor thinking
+young second working water person part late stuff exactly under death minute crazy forget change gave happen
+damn five drink whatever shut taking easy times check deal point inside making body afraid sleep chance dear
+quite four anyway close party word comes story number daughter least waiting hurt wish moment fight week husband
+rest married fire game children side stand read sister supposed child goes speak almost truth blood able lady
+shot reason trouble break city walk town trust office question brought welcome high couple half cool free either
+power whoa telling honey tried front team answer line send news stupid hurry full save become along hate food
+outside light needs country clear order fact lord captain funny black alive pick feeling living cause ahead lose
+king plan dinner sort leaving running boss alright promise taken safe book sent white hour small perfect special
+perhaps serious sick company uncle poor past earth possible shoot touch sound cannot glad control human drive
+hair jack bitch luck murder daddy finally fast cold seem laughing hospital street dance meeting till catch
+follow sense evening master known dream write million voice sweet rather felt sign lucky longer calling worked
+quiet less pull beat careful coffee return secret date seeing fall given fault straight song future road calm
+turned drop ladies learn step early explain clean piece throw picture land wonder speaking worth darling dude
+giving quick moving figure state strong none amazing works weird worried report missing choice chief wedding
+strange general pain decided pass tired class officer kept wake worse busy mistake kiss court building finish
+during ship caught marry meant sell dark watching system suppose evidence movie ride mouth totally birthday
+forgive born imagine instead security film month lying unless train seven wear clothes hotel attack round expect
+sing terrible history blue near broke station forever frank except message entire table across rock lovely
+handle middle buddy protect floor swear spend ring anywhere bill york army lead bought finished fair letter fool
+club simple space test group single sitting marriage join fear peace forgot force short normal present enjoy
+mike crime horse ground count area charge honor lunch radio idiot ball surprise paper boat quickly gold fish
+mark wearing crying accident eight fell cover certain deep star agree prison major stick offer smart personal
+record stopped hide whether bank trip relax public list brain bastard service forward angry park soul fighting
+peter rich agent blow dress mary scene killing standing saved respect killer mess tough church cell drunk share
+camera within card laugh smell broken honest often starting spent third visit judge window hungry dare prove
+private wall seat position realize machine walking pleasure bloody college involved lived neither accept besides
+queen teacher sake carry teach upset green cute evil contact joke huge holy store jail lawyer doubt continue
+shop driving wrote village quit field wine decision south sleeping slow laughter island glass cash dying hundred
+plane push singing eating north tree madam gift truck bear board grab beer stuck magic support partner reach
+wind colonel thousand victim computer planet henry dirty search arrest holding suddenly usually lots jump knock
+harry grow worst river aunt patient kitchen final summer escape moon arms turns address match grand nervous
+choose decide mate drinking press bother foot blame crap type mission heaven picked race risk further action
+learned price nick smoke favor notice awesome smile director guard begin spot innocent narrator enemy battle
+allow nine guilty apart duty suit bell west hero destroy stage bunch chicken bigger grunting helping admit
+closed witness upstairs steal jimmy kick twice cross ways sergeant indeed keeping energy pregnant waste fired
+favorite tony taste locked writing prince form sold silly mention build throat hole figured track ringing lock
+engine written complete video applause however pressure fresh weapon stole study burn reading crowd treat roll
+double spirit danger cost empty level memory acting interest nose bathroom built closer band excited losing
+flight nature raise client bomb neck suspect warm extra bottle heavy mommy dogs wild simply animal billy
+shooting camp medical shame bird majesty famous asleep beauty driver rain awful large local deserve stone jane
+grace consider weekend plenty willing pants skin beach faith military cheering common bottom german whoever cook
+justice hall drug main knife devil although princess flying dick rose knowing clearly agreed corner code note
+tommy correct language faster fellow several grandma leader leaves east shouting blind ghost gotten tight
+hanging speed health advice rule hardly possibly cousin trial ought somehow hearing account spoke file angel
+tape milk powerful practice manager pardon vote jake national career minister super taught biggest natural
+dancing copy plus martin cake freedom breath crew market meat towards student lied strength size breathe color
+monster loud photo nearly sight bridge dressed horrible coach checked breaking serve center older pack nonsense
+project training example trick prepared science united travel grandpa paying teeth criminal truly honestly
+survive bobby target feed nurse fake sweetie suicide belong whoo remain original papa credit discuss research
+easier view chair strike roger fill mountain nowhere sheriff turning brown audience jealous pretend society
+finding shirt meaning guest jeff female release pray ended universe prepare opinion soldier wash program heat
+usual ticket stolen prefer aware surely male base lift command proof cream selling create afford total dumb
+threw birth noise social mister ugly focus exist draw purpose opening bullet anna lately stayed falling season
+suggest distance whenever issue process sword shower weak lonely eric tiny desk pool property forced settle
+weight received gang bite surgery mayor babe ancient handsome staff unit fate split recently ordered slowly
+alarm member slept enter garden brave model finger medicine access flat easily based screw insane weather path
+soft harm style signal nope spare speech covered shake loose snow lake bright roof sending paint remind naked
+post sugar heading streets damage silence pete success amount manage safety returned harder block showing fancy
+chef contract chest buried trade journey stomach divorce funeral maria football reality theory gosh ruined gate
+spread sudden coat sooner cheese larry spring page castle hidden storm artist hill exciting jerry forest barely
+regret lesson lover bread subject legal growing mood owner dating loss revenge likely rent yelling painting rush
+foreign rough murderer century nights pair pocket farm bike obvious grew goodness alan square genius ruin winter
+tongue cancer clock ocean liar tour thief smith boring plant bless warning knocking crash bedroom lower silver
+groaning madame defense toilet event shape priest royal cheap romantic invite fortune avoid higher familiar
+burning filled kelly airport grown walter giant scare period player laura repeat suck younger china proper bath
+hired site horn pity ashamed assume glasses rise fixed request data jury positive attorney location useless
+grant saving fought meal deliver temple scary millions regular carrying official jacket switch grave chase role
+sexy becomes badly tall confused affair shock raised panting pizza image golden watched sexual suffer wherever
+plate appear clever mercy lucy dealing trap bang poison butt drove headed yellow soup mystery wound traffic
+courage hunt emma disease winner council crack threat jenny physical nation source chose healthy carl victory
+rick stood palace shopping march midnight piss pure aside jerk mail dawn effect spell freak wood screwed awake
+vacation violence modern luke firm prime touched talent whore piano license cooking concern factory value
+central union mirror studio media taxi iron hearts desire monkey pride miracle swim burned bleeding hook beating
+carter metal grateful treasure rescue capable passing chatter result laid governor text remove becoming rate
+deeply scream desert vehicle illegal throwing josh zero dean curious candy bone tied edge load boom former
+holiday riding stealing arrive remains decent fail bride penny claim flower dramatic refuse solve theme loving
+properly dragon mostly chuck directly surface false cast junior hunting silent thou punch woke borrow winning
+popular witch warn dust kyle someday fallen stranger presence tear monsieur toast wise clark smoking hank wolf
+precious coast material uniform rice exchange blake convince beast drag hung carried ordinary brains japan
+creature fourth separate cleaning shift exact goal expert direct score twenty receive series section pilot
+darkness sale destiny cure spoken armed rare grade juice wide tower solution schedule wheel fruit victor range
+button prisoner effort youth eaten garage parking staring progress unusual county campaign vision reporter joey
+mass alien trapped route defend trace nasty magazine dump rude clue amen merry zone senior freeze emperor
+incident snake lily actor sentence leading friendly chosen engaged charming anger spending learning sharp shadow
+warrant elevator kingdom squad shoulder wave highness fishing sometime attitude negative screen similar chain
+bull gasping fully robin collect gorgeous morgan passion writer empire curse hire sons estate gunshot device
+design movement thunder object loser sobbing politics despite alcohol climb provide seek earn trash valley
+fashion episode prize sports wanting debt wire thee circle approach stock percent normally tail bravo library
+rape growling thrown tank current failure glory barry agency apple border rope duck yard beloved lack actual
+mental salt flesh secure highly federal sand setting senator robbery reward theater commit entirely opposite
+terry chat mummy slip settled alert detail pink accepted garbage panic belt blowing pushing ability tiger
+culture saint task solid doll intend district custody ignore useful attempt cutting barking gather policy
+violent maid wasting chick disaster demon heavily perform thin terrific crown identity virgin guitar dozen
+delivery advance quietly teaching latest hurting swing capital counting drew dirt whistle deny urgent behavior
+molly mixed stays assure unique chasing billion duke slave carol cruel mask sally behave bury massive pathetic
+species loan struggle dish firing channel stopping jean swimming daily basement quarter bound navy article guide
+accused transfer quality greater damned couch cheer shoe title closet fever coward flash siren sides bowl supply
+rolling dollar tone cheating confess demand museum unknown drama adult steady crossed sandwich joint package
+trained boots civil june baseball express parker lion shine assault hong argue trail option recall mighty accent
+mobile customer terribly charity pussy donna flag balance nuclear wallet shout vincent reaction network version
+concert gear singer diamond defeat steven lane blast wounded ceremony league orange specific plastic crisis
+fifth term self offering entrance tunnel designed neighbor aboard sweat bust enjoying comfort mason kitty crush
+stress cave wing jordan arrange comrade noble betty launch legend golf kissing butter gross insist classic
+selfish skull shown print champion therapy lifetime toward sauce describe ross grass cheat attend homework lewis
+servant steel wipe cabin industry bond sheep beaten heck deck script brand degree painful religion fuel drawing
+rabbit exercise touching virus torture blessed plain recent sacred removed wasted robot crystal confirm mile
+division scratch ending russia contest valuable distant motion seal standard wore struck inform gentle status
+purse begging buck trigger frankly exit response cancel argument turkey clinic vice everyday generous gain holly
+jungle link smiling mistress product beef identify chip vampire routine tribe brad deputy equal reckon related
+chill spit nerve stake port doorbell nephew miller proceed landing traitor outfit bail patience foolish loaded
+costume injured cage digging awkward pattern filthy visiting nancy thick sport basic electric pleasant cliff
+nail western average ease beth election warrior forth fetch timing complex frozen replace prayer skip guilt tune
+smaller blown hail unhappy booth pour berlin wrap randy behalf trunk festival motive bishop dealer backup wounds
+ouch nearby drank effects benefit apology unlike clay busted pipe gray goods salad loyal dropping mouse downtown
+rotten paradise jess exam cock fairy earl comment activity frame knight testing habit shelter flow prevent lend
+cooper boston sample strip landed buzzing monk slightly produce annoying judgment laundry lousy belly foster
+ward actress chairman tattoo fence sink punk mistaken limit merely hoped reveal heavens batman worker pope
+worrying cried impact relief host footage odds patrol circus occasion pulse auntie cloud hers classes complain
+blah monitor yell smooth resist fantasy passport pitch hammer homicide flew noon spin charm slap apply discover
+previous moaning fifty farewell slipped deaf facing offense citizen clown snap messing hood twelve informed
+humanity producer extreme profile oxygen gene shed minor chaos rocket math stubborn august chips intense grey
+angle gambling respond thirty absolute tragedy stable session capture marrying stretch bush unable increase
+highest chop reverend escort corpse worthy scale academy ralph engineer softly caroline shark succeed creepy
+sneak joining shell chamber romance instance testify studied walker drill necklace loyalty junk cole rita
+southern begun maya liver serving surgeon jazz typical kicking obey dancer remote moron toby sandy dragged
+strategy parent album rubbish helpful powder sync fort alley supper penis alibi sammy pole coke fighter highway
+blade alpha diet liquor widow liberty moral award grief thirsty random active driven trauma headache safely knee
+novel internal peaceful humming washed talented elephant core serial painted divine goat opera guessing whiskey
+dressing attached brief punish eternal fabulous ruth naughty tend soap locker prick global string bitter corn
+tent propose granny nicely abuse survival bend review connect elder beard admiral salary disturb maintain wealth
+sang burnt upper tale profit hostage shore fifteen insult causing lemon heal banging appeal critical crane
+enormous praise fraud branch happily bout covering muscle tense blonde catching exposed canada comedy marco
+stroke shaking facility drawn symbol motor pile feeding soda slut awfully stepped steak tube superior throne
+deadly tooth potatoes wicked native poetry multiple cable shortly buzz goddess chin anxious colors musical slide
+ultimate pork payment lazy squeeze magical admire madness entry injury burden racing manner freezing mount
+battery dessert pound motel rumbling cinema fond halfway rifle statue brick abandon brush nelson pill concept
+delay quarters mall soil sail baker bucket badge measure function labor willie waiter homeless proved combat
+poem polish handed weed jersey eagle privacy chapter treating wisdom flip entering barn farmer clan budget sonny
+lamb plot riley proposal sticks blessing rage basis manners recover twist leak item catholic sighing retired
+inner affect patch provided booked humor torn rocky creative betray soviet various added cowboy sticking dive
+radar amber vast pump counter coin warren marine illness sack require washing achieve dope nest palm constant
+gravity booze abroad rising analysis eats employee vodka solar height suitcase chemical advanced fund chirping
+phase fleet lame editor assumed whip region amongst temper operate sunshine horror tested smash contrary poker
+wrapped graham tragic crossing blanket travis limited sober intended niece tennis needle delicate grandson
+repair colin weakness method tool permit towel daisy nowadays spider northern praying gently bunny gunfire
+shining skill baron marshal petty sealed massage raising menu diary wagon audition casino bacon dutch click
+burst chanting spencer sunny superman unfair admitted polite swallow conduct sheet fried avenue reverse ford
+absurd potato inspired ruby hooked ranch worn heather leather grounds assuming guardian ashes terror tire parade
+halt immunity steam kang closely pearl soccer priority happier khan root boot conflict cherry sore cattle fairly
+wade register ideal turtle spoil deserved lance bloke explode hunger nanny seth develop severe franklin splendid
+yang vital bureau drawer harper retreat benny pillow troy cart announce galaxy muffled jewelry luggage groom
+lighter alliance clothing drown alike relative dough wreck approve produced sire roaring stab inch arrival
+basket scandal stink homer tara shield shooter instant directed scan republic counsel bait dignity lean heroin
+barney gossip humble economy impress tissue threaten bump supreme bingo mankind document broad vessel dale foul
+stare coma laying coffin cocaine puppy handled oath cotton deposit autopsy advise lecture posted skinny include
+revealed infected relieved solo lamp marked adorable rubber purple suite beam poet arrow carpet spotted floating
+operator rely singh walt eastern shave toss acid breast sixth error roommate scum visitor giggling react protest
+misery theft embrace darn harsh faithful hector flame medal silk cemetery rear banana emotion chap crushed
+content corporal hopeless debate luckily liquid swell peggy feast murphy bench ahem scout keen aircraft formed
+pale visual embassy defence cabinet display fame cursed twin sorrow vault quote penalty bargain pepper speaker
+compare satan helmet scar fuss envelope perry wished assigned oven jenna sonic collar mere belief storage rusty
+climbing ladder raid dining folk bailey chess cruise primary rhythm drum adopted barrel cargo shove trailer
+cannon tables arse ally dull teenage kent kindness grip rumor skirt frog perfume spike eleven gallery ginger
+boarding fist stuffed improve creation tension kindly bold twisted affected envy whale dial martial lung coal
+upside imperial paranoid congress villa filling comic faint recovery tech bleed narrow forbid faced neat pierce
+observe cycle psychic handling goose designer sweep pacific risky glorious hatred fooling scotch executed blank
+tender turner sucker slight addition campus ritual prey graduate anyways genuine warden ceiling somewhat zombie
+mick collins depend fixing compete worship myth helpless screwing appetite formal strictly stella shepherd
+brazil brutal alison vain switched deer retire overcome benjamin nicky dummy sailor bass picnic idol trucks rank
+blocked strict formula clerk samurai vera bare butcher ministry brandy sweater locate parole examine candle
+prior stream passage reaching organ outer morris luxury pistol funds sunset tomb element balloon spray eternity
+handy crawl slice pace stiff lick concrete sausage spinning genetic loudly subway creep scheme plug protocol
+kidney invasion woody endless absence waking cracked reed verdict drake anyhow scent naive daylight airplane
+jolly swore consent puzzle disagree wizard ranger plague breeze rascal bonus dong hush instinct porter wrist
+drain physics phoebe furious sector income offended laser fled boxing accurate kung thumb bald wang blues lobby
+recipe seeking secretly declare missile ensure tricky pointed hockey bubble maximum carriage curtain author
+cellar tortured mortal honesty rainbow seed mature deed pirate platform illusion mill dealt mole rang fatal
+copper heir length dentist roast flood harbor rory mansion auction bachelor haunted rodney champ shotgun nigger
+cocktail donkey pointing butler dizzy bully collapse minimum patty included wealthy tide rented password kirk
+pedro spill deceased sleepy static almighty phrase disgrace approval screech snack ding cheek legally ditch dime
+domestic chuckle hack ransom chang bore waitress spite rebel clearing reply orbit expose sympathy growth column
+sigh pounding economic tales brat burt hallway greet bowling buttons thud hooker dreadful forty sung brass
+shrink sworn proven tasty rarely irene assured applied lust label phoenix lottery worm dialogue pervert intimate
+eager atlantic allergic spoiled repay logic pablo majority journal bent dock climate precise lawn jeans resort
+capacity opponent minus healing explore versus survivor cough disguise archer bicycle inviting declared wooden
+bees cloth skies painter allies pond runway assist mona sickness civilian customs florence shrimp tore seventh
+rolled float chad ballet cracking harmless vicious glove nearest manny withdraw shocking greedy forehead corps
+hint peanut stark gamble autumn bracelet contain arrogant piper sperm gesture ticking receipt homeland leap
+snoring leaf savage kidnap bounce creek pony cleaner lunatic unlikely colony volume panties engage violet mutual
+lighting beware educated cassie harvest relaxed cape buffalo triple palmer armor poverty rode ambition trousers
+bean melt racist ankle gasp villain willy marc draft factor whew countess portrait font blair learnt pencil
+reserve umbrella traveled auto logical chew carbon crawling stepping medium seated upbeat messy quest fletcher
+memorial bearing spoon tucker sailing involve reliable breach echo indicate swamp manual elegant compound
+rattling pursue dreamt tribal depth blaming elaine wakes occur stamp assassin crucial annual torch fulfill
+resting reunion howling stall legacy otto riot mines crowded morgue panel sole sequence sexually smack anxiety
+choking tolerate mode welfare dice orphan devoted circuit nickname elderman scenario choir stunt smoked isolated
+equally shaw lipstick courtesy hobby hesitate hatch quid fragile fiction persuade pastor pose ming sadly
+musician labour salute cent calendar balcony horny regard fold suitable melody barbecue trading strongly fluid
+cricket shuttle initial divided linked crab landlord hostile cultural update cottage amateur chopper rash
+despair shiny hawk shorts wong pouring distress tanner telegram pimp trophy neal howdy flush magician dynamite
+conquer jealousy toxic broadway pudding rally needing bloom disorder sadness cease sensible dragging bribe burke
+liking grid haircut lodge software marina sophia awhile sofa starve olive maniac belle straw accuse agenda glue
+salesman diner mainly sincere weigh swiss opposed sneaking sketch behold blamed topic loop plead salmon bizarre
+pursuit herd scissors dash senate mentally flee gangster slim choosing attract prep buzzer puppet restore
+betting corridor sucking relevant expense intact cigar alec clip resign failing organic seize charging iris crow
+fountain abortion railroad sting fork coroner jade feared griffin forcing digital attic cooler reese plea
+harmony dried maker brake vacuum endure corrupt potter thread scarf immortal marsh chapel fabric railway dame
+custom pension possess poster addict feature cope reduce tumor amusing voting buster stadium visible easter jeep
+tracked ignorant pledge deserted fisher tobacco divide discount yoga vagina rushing modest reduced whisper
+pressing tops variety grain subtle pinky cord origin rogue shutter erase flavor lobster housing canal shade
+guidance hence tick rival purchase wander hanna napoleon elite craft cult whisky shelf chart hissing submit
+sniffing resident tearing obliged stew triumph resume distract sour spark freely shan globe peak fierce scam
+hollow presume invest radical stunning breed adore precinct execute delta preserve dose stove bugger haul bolt
+sharply assembly marge magnetic sorted assets essence wardrobe ling flirting dolly handful mice pumpkin sweating
+anchor thankful interior urge strain gypsy tomato ridge intent reckless razor mutant wally whereas heavenly dang
+maiden bark canyon casual rack flowing adjust decade pine baxter pigeon finance prank treason violin stir realm
+missy fitting tuna tuck nursing poop cardinal altar tourist jelly thrill lounge hogan choke backing popcorn
+donor mortgage rapidly refer shipment tasted rushed gracious backed vest mechanic resolve relation amelia fare
+karma chorus nana extend saddle burial bake selected lightly layer gown incoming smelled lethal swan ropes
+dispatch notebook trusting adopt lionel frasier epic gladly marcel frost prophet sock buyer volcano bounty
+asylum blunt duel consult carnival baba tray barrier hunch disposal yacht stain syndrome hairy happiest ambush
+childish meter gilbert lease unstable exploded lined amazed lure hulk drunken warming grounded cane avenge
+dexter phantom notion tease forensic outcome slam cheque baked sought racket rider exotic extent eighth stack
+wheat shipping satisfy finch blocking regiment surf frighten hath chester chili panicked shallow diving mulder
+feather printed untie stalking phony brett whack scored organize shanghai sniper noisy framed horizon twilight
+merchant wages robe waist stinking venture voyage curry ominous sunlight overseas mattress grill deadline freed
+exhibit shin define urine foreman facial combined reject gemma pinch chatting heel bandit limo listed evacuate
+publish snaps predict confront utterly farther skipper coconut grocery terminal fade burton wretched advised
+hereby pier shorter betrayal keeper restless exposure grudge glow pawn joker hose whoops porch wishing boil
+kneel tammy clumsy rapid roller justify garlic shaft chandler notify setup greed unlucky treaty hike dagger
+spine detect chow mock salon virtue lawsuit shelly clap mustache sultan franco fortress peel petrol asset warp
+workshop traps shook naval expand sunrise swine jingle lordship peach crook mack grasp quarrel lively fury
+sticky glen reign stash unlock peculiar mint fuse freezer jewel swept shovel artistic ferry portal atomic
+fugitive urban bathing delight caution thorough nude tidy tate reserved reflect sleeve classy cyrus adoption
+wired comet cheerful cosmic vomit warmth magnum alas offend sherry whooping robbing overtime laurel drift
+ruthless doom milo aisle edition preacher swinging sinking casting beggar raven activate heroic roar queer
+matching trump newton madman poke spicy swap sheer blink steer reform tapping tequila inquiry striking antique
+sherlock puke taller thats dodge unite mumbling mule bats bunker convict discreet morphine rookie camel runner
+sponsor probe karate grease lone hacked barber mining aged stray void sixteen sabotage rabbi holt noted dental
+squirrel werewolf slipping infinite cavalry bomber ruling boiling needles semester savior veil tramp shutting
+tiffany mentor arena hardware greatly audio sweaty noel parrot steed whipped proving piggy pause dinosaur
+bedtime rail rooster hastings lori stripper waving banker bacteria starring cupboard surgical purely elderly
+profound gong crop detailed scrap abigail careless dove sloppy hideous lizard intern psych parish booty peasant
+squeal comb bash platoon norm carrier fatty superb refuge onion pickup thirst select colorado visa spice caller
+rational cunning grunt knot granddad massacre herb immune grenade guinea invent nursery protein elbow thirteen
+flown mustard terrace alter lens weep clive mourning crooked trainer janitor filth jackass reminder culprit
+jasmine womb fracture insanity blossom agony sounding eighteen shack teen definite scrub ruler mold contents
+bitten antidote bunk aspect relate lemonade flour biology dusty felony quantum utter splash julio exile aspirin
+summit beck lent drone tango province triangle swift token ninth retrieve disabled lining freeman scoop merlin
+survey cozy skeleton toll extended spear petition baggage tribute claw donation jasper boxer maestro loosen
+gifted summon solitary undo vanish dome biting sage yummy tactics slack snapped weekly obtain hart mild fourteen
+blend gorilla dynasty acquired brent gardener flirt clapping snuck roughly raja lump dwarf pint loading context
+boost partial refusing gaze nuisance donate relieve felicity neutral steering rental teasing shrine timer
+gasoline dorm athlete robber convent barb colored poppy resolved sessions forged dismiss slavery employed
+parallel grove coverage pyramid overall rebuild sewing trumpet shaped ammo debris cement hamlet comedian
+smashing shaved vile ping cereal zoom portion irony slit despise waltz await verse addicted bliss recorder
+tipped turf tang delete jock wrath estimate tutor impulse penguin nickel daring stern dearly cartoon marble chun
+curly bidding erased confuse pentagon seduce bathtub hotter regime contempt batch speeding tackle wage lifting
+hustle scooter stoned brigade bankrupt lookout slippery duchess gulf foam numerous ripping flock potion fiance
+glimpse kettle stroll sane currency radius verify medic peek sewer hull toad maxwell moose souvenir stitch
+compass mercury locking dislike brace thrust links newly recruit sunk creator artery dynamic buffy turk stereo
+ethel warner melted bluff bender juicy eerie freaky troop pact apparent repeated employer grim medieval rehearse
+denial flute juvenile paddy retarded memo canvas driveway funky kitten deceive negro chopped heating butch
+warmer advisor settling tractor squadron ethics devotion plumber broom briefing curve whites vase glance sixty
+heritage willow server historic promote stalker valid wheeler breeding barge brothel ashore panda yale insect
+prophecy absent carrot puff punching lulu scholar strap vanilla beacon rubbing rustling lighten flora polar yuan
+banner academic publicly predator syrup cartel nash walsh norma category cautious freshman banquet coup shaken
+vulgar haunt smelling bakery essay twitter guarding filing ecstasy snatch tropical pharmacy dalton altitude
+admired mamma grind mute glowing empress finale sniff slick unarmed vent stud tactical ching dine limb wool
+montana numb rocking parlor cabbage intruder paladin inspire shipped feminine vague partly insight marquis ripe
+inherit decline fang gigantic tenth peyton yield quiz mosque weaver stated chilly eldest feedback pickle arctic
+asteroid courier longing liberal motto moss melting lava monthly tickle timothy midst easiest cuff cosmos curfew
+streak pitiful greeting doorstep dumping fearless cripple errand sailed baking bourbon bong tying strangle
+stripped briefly pike slot flooded torment mermaid rapist sanders reader keyboard roam openly deacon soaked
+printing yuck extract cherish takin sponge unity coop forge morse guru skilled calf rosemary idle resent
+likewise riddle ghetto valve geek marathon douche fiancee liang burglar infant falcon hydrogen karaoke scope
+orgasm gravy vocal severely boiled metaphor dripping holden merciful runaway shoo adapt vintage tong frontier
+monte stocks holiness resigned loft snitch ribbon decency mayday michigan reactor buckle vanity earning cuckoo
+crib secondly fishy flick muffin hale tailor chimney packet homemade farming blouse kite rhyme equation lime
+rotting remorse marker aiming blasted beaver phew abort heap ketchup tummy weeping shaving legit targeted
+simpler rover moreover fascist spitting colt hardy truce plaza bronze guarded surround gutter broker seizure
+fright leaning berry paulie verge erotic cass disk obstacle coral biscuit thug disgust wright arise plasma scram
+regain gender removing cocky dispute brute capsule lire bind crust poorly bundle polo meteor firmly garrison
+convert sissy reef treasury calmly shameful abbey payroll immense teller raging atom paolo unload detector lina
+regional secrecy thesis tuned leverage weary costa employ provoke stool postpone beau urgently lotus spooky
+skate maze dialing vicar beetle skating pupil homo hostess cheng sneaky swollen unlocked mixture reindeer
+shampoo skiing overhead crank sierra mist malik allied manor convoy merit cutter forming bikini sway salty rodeo
+crackers playboy arch scanner bathe cardiac velvet stem warfare filter sterling disc bravery diaper morality
+crate mina smoothly cradle leopard magnet vaccine bases burglary geneva sidewalk shady scenery hitch wink
+shredder rainy getaway blackout leash bouncing raft confined madeline basil drilling buffet cocoa thudding dense
+pinned pending crunch bouquet stabbing bulb sinner ongoing veteran drip gale flint nova manning chalk liable
+unaware loot perish clone flatter wretch weasel lace allan cora drifting undress dolphin depart monument invade
+hazel tart sinister assemble beta bobo snatched measured gamma lantern combine trey limp matrix closure descent
+analyze crushing hump fuzzy pageant wildlife poking swelling hazard slug preach damages drummer specimen voodoo
+asthma advocate cutie inmate siege cobra rattle trim noodle virtual scales bypass manly groan dungeon chaps brag
+pitcher royalty peep ache swat emerge gambler insecure heroine plumbing ariel crude sparks oppose mineral venom
+tempting relay bamboo particle banking octopus daytime dowry starved comeback faculty ounce gadget console
+drawers caravan spinal bummer bled defy luna queue blinded recess gaining eminence clearer cheeky cruelty
+external arjun shush spelling headline tablet founder squash josie saloon tuition tame clinical serpent sawyer
+fading prop mend lonesome legion tread exploit scorpion curb opium athletic bombed jumper suing seminar commence
+tavern morale caviar cube titanic doggy babbling tenant riches diabetes wager smelly trench batter prospect alma
+remedy damp thigh outsider serum whats oral receipts alias notified apron vein tonic steep overdose doubled cain
+dispose hash grieving hound cloak pastry fuller mornings convey fling froze cupcake warsaw scrooge jockey mourn
+intercom tory ginny quack peck gospel hugging sideways troll squid mushroom freeway believer tornado cowardly
+notch annoy loaf idiotic plum amnesia distinct sweeping arson quarry puss depot vomiting brock moody donated
+receiver semen harness slate padre orderly scold upright trek patron reborn reel utmost remotely glee revolver
+woof brunch dwell coyote squat manic groove bangkok mailbox lynch scrape iced ignition epidemic shaggy flashing
+grilled copied hookers solitude panther lambert omega hunk trout repent literary martyr webster excess viking
+install jeopardy hacker reset risen milady abnormal bandage heed bullying charter litter kerry generate residue
+composed paco kilo probable vicinity flank clint bing scarlet itchy stirring ensign haste extinct bumper mare
+cynical input recite slash spence morals colleen posing fireman thorn workout tightly vacant infantry booking
+breakup purity militia hasty colorful ramp rook acquire dedicate milord debut occupy sloan clarity daft grumpy
+eddy plotting sermon critic greasy anatomy agreeing flare milky premiere cinnamon referee sensor torpedo fossil
+abdomen soak whoosh wiser clutch fusion gloomy madly chronic sustain valet sank condemn suicidal wireless paddle
+lice itch cadet clarify immature dairy attach sliding slope decker roaming paste fiery eclipse scraping impose
+revenue departed user cracker dent spiral posh chubby manifest genie trance symphony skipping frequent modeling
+sporting talbot fiddle stein bruise mischief ripper cognac imbecile cove lair viral coco crisp outrage flexible
+licking funk captive canteen cork acute wormhole flyer bladder grape drained metallic seldom poetic hacking duct
+initiate grinding indulge wrench flaw napkin doorway muddy canned suction solemn override carver mosquito meadow
+chopping needy refugee burying bree retard dilemma mutt temp consul planting stuffing stalling intimacy examiner
+qualify imminent masked diesel bulk defined default plaster amends armored birdie volcanic samson carve brink
+hybrid knockout chunk voyager commerce printer boob nagging skinner conceal holler chug paranoia hare staged
+vouch trivial parcel scroll desired weighed cooling isolate tighten venue revolt lunar rightful marvel chained
+colder sully offender bruising doorman props patriot bowls rufus barton infamous shag lettuce inferior boredom
+cashier caliber seller sensed vertical dart zipper gabby traveler emerald hassle hopeful teal clatter flaming
+freight boiler uneasy oneself benedict twat wand consume lesser retiring pancake contrast liaison crater whoop
+shalt stench taps flea hubby peacock bragging gabi hurrah silently pluck refined bungalow surge uranium menace
+cone sauna bonding equality insert kiki teens downhill pedal terrain turbo coaching undone fitted inspect
+sparrow brew snapping turd bulletin preview jinx tempt melon knob domain conclude dresser windy patent ryder
+salvage lass poof hosting derby goldfish leisure buff tracker peed vitamin heave goodwill strapped boar slater
+bogus brunette ting tasting outbreak golly dandy detour wrestle dreamer premier squire parasite mammy absorb
+tyrant tweet racial firstly skunk audible sphere anomaly chant outlaw surname subtitle laden ballroom shortage
+mort maneuver tremble remark logo scalpel texture wimp conquest mounted chile decree rewrite momentum weighing
+subpoena formally revive comfy heath marrow minority portable cluster slay tiring handbag thumping vinegar
+splinter nineteen bien honk doughnut wrapping stance barker clam clanking blur nosy pasha attacker horribly
+inject descend burner fluffy anal grieve earring yank brutally elves postman chapman hostel clamp chemist faded
+gala arsenal underway digs diploma neural rural sizes layout immoral usher admirer rejoice holder merge sundown
+junction iceland bridal squirt casket blaze offshore tendency scanning viva circling backward sari thermal fiber
+toto bosom eighty shred dread duration mein heater smug ordeal fowler lasting abyss aurora sleigh rouge redhead
+dominant corny graphic sacked chariot havoc midget upgrade blasting wedded ancestor transit thingy abide chico
+decisive cheesy symbolic roxy clink mating cranky grail creeping furnace thine pierced slade cuddle lever shaman
+nipple becker regent decoy crusade vivid shaky barren moth uncover unicorn goofy folded defender alarmed goody
+noose chic thatcher index blush fertile twinkle parted righty baroness cuisine snoop evolve sedative array
+garland reversed maple moan linen defect ethical pest minnie spectrum decorate mandarin rand retain educate
+cruiser mace slime oddly badger panama boundary drought absorbed clinking darts catalina lingerie thinner
+cornered uptown clash aerial viable balanced theta dixie clause fudge bennet slogan trinity quadrant ivory
+velocity composer covert builder dire comply applaud trend sparkle chump derrick flooding ladyship howl deploy
+neglect overdue slayer appoint rotation solely aging pitching memorize freshen mango valued sonar decay omen
+chum posse mutiny toaster span jumbo mystical dung welsh frat antenna edit dirk timber winding rust hiccup
+coaster amuse lorry dominate bundy unreal mouthing recon bending gallant cheater assign vine tripping mellow
+adultery scatter lotion opposing unpack violate transmit porridge gavel rattles tamara removal morocco hive
+outdoor soaking vitals harp margin anthem horrific davy digest casualty thump quantity weave gallows budge
+fraction afar landlady dusk indoors saliva homey cyanide diver eligible wiggle awaken elevated unclear aria
+starter corinne cling batting marbles shifting refill famine sneeze syringe platinum oyster exhaust consumer
+serge relic merger muck socially enlisted smuggle climax singles pillar fearful spade saucer ratio craving
+obscure rubble largely flap prevail anguish whim colonial rhino diarrhea warmed fitness scalp watchman caress
+disciple misty aura helm inhale hedge snorting viper digger breaker suppress witty shogun posting cleanse abbot
+sizzling mustang habitat wraith sarcasm tung renowned tofu wildly refund goon pulp chateau resemble sticker veal
+isle reaper puck mystic gaby speedy hoax supplier shuffle rubbed outdoors upcoming granger oracle glitter amulet
+suspend guild squared steward gateway pavement fragment obscene zebra raping analyst earthly modesty assess
+suffice slumber sodium credible declined canary eyesight polished differ chaotic gram tinker forecast pinched
+plunge module firewood overly retail mash growl sliced braces gunman dictate picky platter organism proudly
+redeem ledge tyranny rosy textbook sabine saunders finland unsolved pioneer angelica throttle powered carving
+thrive allergy pong alphabet sect scarce unwell import temporal spree futile dictator stuffy fasten giggle
+tactic itching observer output goliath joyful spouse rightly naming stale teamwork obedient rating raving
+dioxide boner implant bach sleeper munch stag uphold sorority pipeline puddle swam demonic sora demise fungus
+barefoot beak fanfare mascot drastic intrude foremost charade puncture spank minimal canoe baton kinky babu
+vaguely geese hardship jing knitting tolling matron arcade quits verbal devote pooh starship aluminum squeak
+cucumber inventor folder adequate glued hangar forum crest playful bleach glamour halo trader segment envious
+twisting insured overlook icon camilla cerebral spoiling tsar cushion divers hallowed chute cavity sahib strung
+monopoly apache caffeine opener impotent entity slimy hygiene knickers jumpy lowly rung anarchy wisely dudley
+borg touchy seventy stealth yearbook poll ninety dharma cramp cockpit truthful ghastly infinity cola penance
+moist sham investor founding flop columbo infrared pleading gaming gurgling vinny prairie slapping aching
+abusive vermin tyre rift wiring gauge lifelong abstract render android rhythmic pianist clover unwanted troupe
+feat drying unseen vulture outlet pictured nitrogen lest refrain engaging piles orgy jaguar fatigue wench youse
+underage amar hamster omelet humility grad grub lassie booming shay hedgehog tacky yonder admiring anyplace
+forfeit lullaby oasis unleash grin genesis postal aloud archive nauseous muse recital covenant cloudy prestige
+helper astray casing cooing sterile bagel forgery bred vector huck nausea detonate inhuman informer plugged
+oriental tram chaplain farce whipping tile spoilt nobility scoot resource minded brewster wrestler loony
+kangaroo rite dialect tsunami locket sorcerer marital scramble summons aquarium sanity caste wedge bedside
+tribunal explorer dunk amused kappa goblin lark disclose seaside politely incense folly pear lavender graceful
+groovy basin luncheon disobey snot sinful yearning gruesome aide hopper banjo blazing crowned rave sprung
+suspense renounce herald randomly stylish spleen smear pantry flavour erection gravel artifact raccoon enhance
+spinach binding invalid touring ledger quieter majestic diplomat para insulin pagan swimmer posture giraffe peer
+colossal renew iceberg cellular indecent chai grammar thrash hutch pager stumble stump gator morally feud apiece
+strive flourish perceive upstate accuracy insolent circular rumble pilgrim purge mingle casually handler slain
+multiply divert alfonso ambrose youthful herbal lawful logged alimony curl uprising cabaret ration boulder mush
+disarm elusive flawless harmful recreate navigate ethnic exterior triad licensed dissolve tossing pussycat booby
+knack lodged racism stingy kaiser registry shah blinking valiant crispy crave turmoil unworthy stoop chord
+oblige radiant heinous roulette torso plaque bowman uterus buggy tally tibet charcoal healer mailman furry
+pronto sedan amir edible trifle delusion colon crotch costing snail vista fiend ultra restrain pinkie widely
+uncommon blackie erika wilder dyke bailiff peril bonnet cheetah clips whiz saga bullock accord diva pinpoint
+brook bodily hypnosis dominion civic vortex tights cello herring orchid premium broccoli pottery shrapnel
+planner rounded wilt fairness monarch catcher bonded tilt dell shabby overdo horrid rethink reopen whine axis
+orchard pleasing bubbling interact rewind trillion onwards flushing manhood exhale caramel slander drunkard
+blooming stocking rinse stormy refresh expanded chilling backside tuxedo bummed finer manure moor peeled seeker
+watering malaria reassure meddling latch dickens upwards oatmeal midday bowie outrun upload bumping inland
+humbly python puberty crumble clot rake sublime bottled methane appendix ahoy dashing plank chevy miner senile
+commando mantle broth sesame devour govern elope webber wreckage lumber needless faulty brushing celeste
+commonly brow galactic strand tedious burrito wronged gill prosper handicap export vowed snappy conceive sling
+patio rebound payday enable seaweed bravely dibs steadily creed mink meddle blushing barlow horseman marking
+fret eyeball bonfire urgency bearer mercer tempo conner bumpy maternal harass stomp chime festive mayhem
+fleeting zodiac geezer whatnot cylinder pouch brushed encore shatter lama hatchet statute carefree pollen coping
+bowel vineyard saline edgy girlie parental brewing disrupt homesick stung baptism kwan swab carcass notary spat
+cartman midwife gains retainer bleak expel berger reap specs morn deceit battered mound frenzy rocker whiff
+tagged fringe radiator stun somber mutation spun reclaim biopsy doubting whee forwards neon felon stallion
+passive worldly jingling macaroni bulldog rigid maxim soothing hateful folding frontal empathy overload piercing
+potent snob unharmed culinary lira nonstop giddy clinging silenced goodman enforce gunner ploy suburban slutty
+imply shun ruckus adviser commune granite paradox trooper barrow taro proctor hovering feminist prone goldie
+blindly rabies brownie formerly chastity staging diabetic muscular glacier unborn garment latter plight ogre
+incision inquire listener rapping kisser hind minding mirage dodgy backbone virtuous grizzly slob enquiry juror
+strained brethren oblivion bookie amnesty mortar friction veer wacky sparky adieu swung mediocre disposed knit
+rotate ridden ballot bugle whit hoot fern calcium frown deranged rebuilt sighting wept disperse kosher drinker
+myrtle cate plateau sordid quota tuning hormone gringo gall vending scoring beverage thieving tidal genre unfit
+fetus entrust reflex vacate symptom detain eater prefect rowdy lobe outpost snuff showcase moisture replica
+wondrous instruct morbid optimism humane rink calamity nectar judicial swarm drumming trolley rowan bowels
+density timid garth earnings stalk confide fencing vale wiener painless eruption mojo ness costly imitate waved
+carr setback brawl pricks disable novelty doubtful buffer potty geometry bleating indebted spook helium evident
+coastal airfield sensual feeble rugged homage devious crimson activist rowing softball outline perjury joyous
+tortoise unjust fetish safari brochure boast coupon utility gourmet wrecking snore likeness thakur kale tack
+swipe sabbath showdown molten frosty sitter cocking catfish charger outing flawed griff scarcely roach toot loco
+bellows snowy pelvis hymn audit slashed frantic calves freshly poodle gore cider pompous boomer gallon kali
+literal almond chestnut syphilis criteria trainee samba silicon leftover jerky solemnly slag fancied defiance
+rohan pant mutton slows penal redo blender enhanced tourism rebirth vendor psyche honda florist frail elle flair
+ruse nutty ideology linking prudent cutler rudder lollipop sory stride blizzard fireball flask swain hubble
+burgess booster erratic undergo bearded oval downfall ulcer dementia refusal volatile seaman sled hysteria
+beseech shea racer hoop slab monarchy soften herpes foggy reins duet beginner nebula fussy elect collier
+evaluate hearty mammoth diameter tailing prostate ointment aneurysm actively mortuary serenity funded mixer
+tania bossy waffle onward cleanup cosy branded plow deluxe neurotic rani tanker geisha obsolete impostor lobo
+wasp maturity sheik liberate surfer joss rach delicacy tumble silva deuce newcomer sighted riddance seasoned
+picket insomnia pendant listing proceeds reddy pasture democrat rivalry vial bret talisman arsenic intake
+firearm morrow yahoo pious bribery undead linger roster grinder weber harem proxy timed tracing wham relive
+brushes chandi steaming wary quaint cramped curt stamina fend crummy coil barbaric thong trespass genetics
+elegance cleaver anew odor crypt spam teeny twig esteem carmine spanking trot thriving snails compose amidst
+exorcism blinding engraved ample clang trio leukemia camper smoker serene icing fore bali gorge hermit vibrant
+smuggler dosage runt pavilion pretext wail skid barbed ecstatic genitals weakly typhoon tipping lash possum
+sleazy amaze kimono johannes smallpox voltage traction swimsuit nuke chipped limbo cholera punctual mockery
+migraine cedar girly graft stickers vendetta boon banish lush talker washroom soar infect sequel earnest noir
+sturdy compact chino forsaken anus topless scouting durant alarming bias overrun fearsome widower draper
+endanger sook summary drool piled informal stabler promptly dover selfless leech sassy carton burr regroup
+heller machete eunuch aroma barred manila snowball atlas evasive piling dada ballad haystack blurry fascism
+scheming outgoing weaken wrongly birch aviation perished inferno swoop linden quill diverse hawking payoff patel
+novelist mambo soho jukebox atheist algae mouthful algebra pandora headless cortex ganga berserk flack adamant
+doorknob ruptured indoor celery foil sweety slum floss carnage rapper bucky vogue squeaky eureka privy hoist
+emphasis moderate namely mistook uncanny salaam kelvin ridicule groot crafty piglet alba clem genocide shalom
+toil orthodox custard wuss mailed untrue berg bland relish romero toxin seating flattery muster dreary viola
+mindless unheard cisco flashy commend cinch mater plucked yawning faraway mackerel raincoat thereby sewn hopped
+lagoon bouncer speck lifeless mart croft shiver pointy dwelling decipher acre animated unsafe clipped masha
+singular loathe lurch delegate reducing hurtful wick persona marcello haze bazaar walnut excite doomsday cycling
+cougar quagmire centauri huddle crescent loch turnout nudity slipper monsoon unfold pilar rabid lovable malt
+muller hectic brewery primal bidder dipped dormant saber winnings solace foxy deprive fender damsel cannibal
+chilled hiro ragged surplus judo doctrine crazed sleet ostrich gunning oversee landmark cheerio fanatic sewage
+acoustic ante afloat charisma sadistic iconic mast nucleus whomever cowl unsure perverse occult socket shawl
+framing cabot twitch browning upward rooted satin murmur pence canon blockade jiffy biff yarn catchy titanium
+deserter hotch faraday feisty blanca imam plainly caddy hustler washer borne spur schnapps renegade barley
+spiked inquest humidity featured reptile mythical unpaid neatly hippo dodger duly glide nameless howe sketchy
+implore malice deformed billing crusher outdated checkers brig tickling desolate fiasco orient gullible falsely
+friar abed realtor attire kroner lockup latex deathbed fuzz imposing brightly rosario manicure meditate viewer
+mormon dipping muzzle atone envoy improper highland enlist pappy scarred outcast faucet taboo weaponry breathed
+gobble maud darby scraped quake ignite provider sprinkle shaping powdered armory poked intrigue doodle sibling
+emery honorary midway reload fluke warlock bloated proclaim sash detached fest sprint gage hobo gauntlet crowbar
+groin prudence fiat tink tiresome scolding insider bondage chao slang tending snag fidelity rattled copycat
+canopy goof twister airway rickshaw checkup endeavor daybreak mandate inflict subspace unrest cram baboon
+reproach sewed abruptly ether hoodie unison bozo enrolled fink kemp unkind pegged veto outlook wrinkled breather
+eyebrow dearie pika outright downside downward palate jihad emmet nasal enduring winged stature hiss baht
+rematch equity ringer brooch sculptor strife garret funnel curator campfire tulip pinball sharpen leaping induce
+cosmetic cortez hoof analogy electron cones dreamy vigilant dangling paired bolivia demented learner toro puny
+nominee wartime concede sever trailing twain scrubbed trait collide flores porky stellar abode latitude crucify
+sledge shrewd blurred spatter filet locally juggling beige enigma memento uphill debating bagged ravine writ
+stalked heroism baloney deity attain ferret snort ghostly dubious mammal bubbly follower starling burp explicit
+titty dual nicotine alumni madhouse hearse holdup mantis baldy exclude unravel banter taxis trough wither embark
+spawn quad fatter rodent soaring measles slid tyrone benign charmer topped gnome laddie blitz dole mildly boldly
+vocation nugget dialysis lineage wharf atta consort owing slop cobbler quark manually gigolo persist puffy
+startle wingman daffy erect mutually roadside prodigy kerosene canine reformed lifeline brighten optical
+spirited hark mounting hurried shilling grinning kneeling eviction dodo fished wield hasan hooper fragrant
+hurley faction synchro spotless sobriety gulp theres heirloom merrily unified briefs swarming cheered whirl
+aspen lumpy wrinkle podium chunky awoke pawnee compel mano ammonia fickle rounding commute wholly jubilee
+diagram mould revival cubic yogi seasonal restart proverb wanderer weaving depraved heathen dynamics outward
+rambling praising momo riff fasting gloom handcuff soprano omelette polka cipher bolo denounce hugely lowering
+anthrax shipyard gloss adjacent papal yorker yearn carp fluent lister tiara hearsay misled clank footing fiesta
+sweetly tien illicit raffle mead delphine stasis dicky nobleman fuji newt slender maverick fester stairway flake
+cubicle rainer trivia alderman pretzel hickey thaw leeches unholy imposter pubic infernal defiant rated utopia
+insanely mousse finder dividing huff naught bane merle tribune gauze dredge rabble handgun vaginal corral ditto
+rigor lucid imagery skinned ornament shrunk sneezing glare scrutiny invoice sprout mime alms tilly garner shiv
+domino maris inserted roper rejoin cordon freeing suitor tangible emir limping arouse bipolar hurl unwind devout
+larceny trilling lear decrease crunchy elixir unmarked knuckle tenure abundant milking tumbling bead nurture
+kebab goalie mileage cocoon mako shucks suture hover tinkling rimmer circled lodging rupture thinker magma
+galley gloat wayward corpus railing angrily bowler caterer rampage forsake nightly varsity jagger deficit evade
+goner doggone shroud dingo warped candid scrabble visually liter evenly dooley tarp holster faintly tolerant
+modify clary plough exceed flutter jackal detest sapphire duff foresee fathom seizing therese templar hospice
+creak rotating mavis nirvana coloring quail robust fives impolite mundane carlin patrice windmill pebble relapse
+char reside hick bison chivalry jest teammate toddler lager stylist novice nightcap curved viceroy rustle
+vertigo communal puzzled blazer plagued grazing recharge polluted plotted smoky revered nandu mulligan shone
+hornet meek reunite carotid tock lapse plunder unloaded plump sadist seminary pamphlet nominate frigid induced
+lacrosse rarity dumpling brood creamy lavatory audacity cadaver fluff sicilian aorta aqua quitter trucker pooped
+calculus peeling overtake cultured sera fainting soothe gazette bertram enmity scorn staple commie vary laird
+liner eggplant molecule petite quilt stutter nudge brooding booker smeared stampede amor conduit dipper avenger
+sentry mishap lyric doubling shamed crumb bonny grandeur dildo mila bestow pedestal stout dishonor otter eminent
+weir seasick mooing mani pang elastic pristine width lateral smelt prying sphinx lotto rephrase kraut diseased
+ruddy caged citadel nibble forcibly canister meng hairdo truffle petit abduct ranked dazzle stork coronary jive
+lard shedding hefty satanic linear swami bora endorse liege madden snip hernia septic yeast avocado prompt mushy
+flex heiress parson gazing imprint recycle unlawful thriller schiller crock hither cliche castor timeless
+sharper hearst halves louse dilated neutron airtight jazzy slicing cavern kremlin warship militant replay righto
+snout rein mono darned embryo frosting obituary tickled heaps tingling canvass perk braid fleece sensory chirp
+pheasant moping popeye distrust yapping vigil smitten craps invoke oily arose corky discard hijack logging
+fetching eagerly wring orbital maggot mana keel irritate emissary taunting hangman comma format peachy fitch
+tabloid vanquish zorro remake heresy finesse minimize woodrow nigh crawley springer underdog sculpt equator
+vinyl ascend grit soles nylon blob snug uproar avail gentry prune lawfully cade mimic thrice dusting residual
+sancho striped inhaler lube guan fused pierrot prima swagger strut ensemble tantrum motivate wreath bale clergy
+genome vacancy armpit cavalier combing mascara massa bran buoy graphics ozone lenient perky retract demolish
+prodigal crocker amid dispense yawn hyena milkman hillside tout heretic hives squawk renewal shocker interval
+quickie deadbeat burbank geology sinus kennel marquise withheld pelt brittle coarse mala walrus blaster simmer
+firewall weld facade conserve divulge ravens quartet silicone clocked tanning smacking mantra perch flux totem
+secluded smother mower tract pliers pooch anti gland stricken zeta exes plural savvy chopin siding valor scrawny
+eulogy gent optimist commons cayman shutdown crossbow aspiring autism fateful diem debrief rana condone chaser
+subbing chatty readily gunny skater spacious sheng nutter confine incest shorten guise graze clarinet cuddly
+crusader propane overhear furthest enraged grocer ripple conjure winch spied mongrel chlorine soggy regal
+boycott unclean mesa germ feces horde premise fiver outburst handbook derived croak interim rosary scourge crore
+adrift bisexual spunk hyper inning chandu hazy relocate hanger silky tricking urging stripe dink ravioli compute
+soiled fruity watcher drifter wrapper raisin alchemy withered saki maki curing wynn eject banzai nailing botched
+pinto tinkle crucifix czar withhold seismic asphalt bowed tycoon epilepsy shakily balm cooker swaying moors
+quirky steamer sparring sabina fiercely impound cache lifeboat rhine shim rosewood larvae snuggle turnover
+kicker brazen prof nook cyclone lovingly unwise aspire hooch carnal generic sentinel bela hellhole wobbly reek
+chore scat monetary vixen napping evasion alamo halibut laced garnish spruce seducing leper ponder femur
+situated twit mural enlarged woven hammock prolong gallop whistler stroller issuing centered starry lolly
+delaying savoy chaste berth stoner hitter dodd variable poised abrupt exodus refinery rustic mane pinching polio
+motorway lastly spout rupa nowt micro garvey teapot climber opal cater vigorous excel plastics revere lore
+bedding craven scented plankton ticked jolt overcoat dieter rampant hock chrome sandman oxen dossier folklore
+turban baptize bowing amiss swapping overalls pining binary ethic seine toying chitchat envied partisan cluck
+smudge moray cuddy beastly agile portia specter bayou grasping kraft arsonist tubby bony diligent secular watery
+pecker sulk cleavage blunder panty thyself scoffing dopey trusty pusher chucky dashed cashmere sorcery varied
+blatant trident collin corvette ticklish gaping ideally vengeful widowed brit salted exert purify vibrate lofty
+disloyal asbestos semi crutch silo levy symmetry licorice grievous trample tipsy rigorous brewer hurdle chisel
+bistro tidings pelican binge piping tiff hyacinth gable filly putty revisit concerto matey loophole injure
+cookbook align sanctity spilt whence mislead fated fetal coca crept mania unplug timely recap dinky maximus
+bogart corp taft famously surfaced cuckold uneven blip swindler topper bene rupee gist bayonet ruff luce pollock
+calmer parsley storming alfa sicker maru abbas revise arches condor labored flung nutshell savor bedrock
+tempered bunty rigging graph callous bosch annex gimmick verb frazer stow daggers hypnotic vapor waive lavish
+buffoon hooded rapture grate armchair floppy clement drainage woodland frisky betrayer promoter ugliness splat
+plating cryptic pounce assert favored curled pelvic pansy tenor measly tasteful shaker maritime splendor swag
+cretin harshly krypton humorous hussy nodding fiscal exorcist clubbing alloy suede roasting plaid flannel niche
+census braver shriek bathrobe borough chalice hesitant aborted jeweler rhetoric feverish saffron forbade dotty
+trapping dune juggle mobilize trucking hakeem parry chipper axes archery blanc talon glucose muff banning navel
+piazza jitters crybaby upstream textile realism autistic sickly tetanus prowl quot atop suburb mocha accursed
+kern launcher ducking mitt undoing perm weakling grampa humid barman spotting eyed zing decode cutlery booger
+hasta bongo glum perilous snooze feller curling monoxide armada twirl sawdust firefly subdue simulate ratchet
+vascular handmade bluebell obesity deem basque burrow poultry watered antelope discord henna pigsty undies
+piccolo vila pauper oxide fiddler nitro tailed enquire prude hula combed kindred repel squish showroom humanoid
+cheery barrage sealing glover taxpayer menacing tact manga doghouse warbling tigger stringer vantage theology
+sender tenner waiver woodwork hooligan widen mobility hamper membrane horst lecturer tampon tangle hearted
+succumb scab butting lain boating binder insure jester uniquely regulate pied shank alpine prowess trashy blower
+tenderly mali sigma mince boasting ranting pixie nitrate figaro pastime spec evict mending pesky albino flamingo
+polling eggnog verity analyse untimely reversal clouded chakra sundae diagnose emblem thermos midge untied bulge
+sheen optic myron topping impudent lupe gravely moat muir alrighty wrongful lacy zeppelin catalyst checkout
+jobless rhea dotted tarot dangle snare saucy swindle taffy craze watt critique presto slump hooky hellish
+decadent lordy fiddling devise gout devoid salvo overflow slasher pimple quench giver hayward ulterior yelp
+deduct impure keyhole purring integral untold acapulco radish lingo stint alto rishi bonehead optional playback
+spinster fawn spouting hippy froggy messin stub sparing denim eloquent soot umpire bitterly sloth fondue lupus
+tapestry lithium typhoid advert gazelle murky sayid divinity warranty ceramic canton obese enzyme silencer
+scepter jailer pedigree catheter blowout beaming testicle dismount scenic dill scarface puzzling masseuse caper
+lengthy dory chink psychics bronco mangy trustee vagabond forte absolve eros dismal wren bogey forging regency
+harlot bashful yoghurt woodward demi striker deva inherent trombone vibrator ghoul sparkly torah rump pampered
+stinker greener angelic quartz humpty wishful concur stupidly enforced striving mesh musk musket grits redirect
+sable lackey erupt stank sanction hinder adjourn bile sunken sprain maroon swayed skim sedate inbound partake
+subdued weeps beagle plumb sanitary voter fresno peri shudder taker dowager severity evilly glimmer twerp garnet
+expire beryl ticker duress lodgings dozed bitty milt matador devilish cappie sociable frederik bazooka weirdly
+flier matinee splashed floral pathway cuss icebox mistrial remand welding fruitful fodder disarmed puree
+converse lament goran turnip galilee queasy albeit corset scorched leaky latent cardigan surpass sickle farrow
+slew leprosy sparked onset lawman latrine sawing beret groping frock shyness delirium trapeze olden croc`;
+</script>
+
+<script>
+/* ---------- pomocne ---------- */
+const $ = id => document.getElementById(id);
+const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const TRIES = {4:6,5:6,6:7,7:7,8:8};
+const LENGTHS = [4,5,6,7,8];
+const KBROWS = {
+  qwertz:[ 'qwertzuiop','asdfghjkl','yxcvbnm' ],
+  qwerty:[ 'qwertyuiop','asdfghjkl','zxcvbnm' ]
+};
+
+/* zoznamy -> pole slov, len ciste a-z v povolenej dlzke */
+const POOL = {};      // lang -> mode -> [words]
+const DICT = {};      // lang -> Set vsetkych slov jazyka
+for (const [lang, pack] of Object.entries(PACKS)) {
+  POOL[lang] = {}; DICT[lang] = new Set();
+  for (const [mode, m] of Object.entries(pack.modes)) {
+    const seen = new Set();
+    const list = strip(m.w).split(/\s+/).filter(w =>
+      /^[a-z]+$/.test(w) && w.length >= 4 && w.length <= 8 && !seen.has(w) && seen.add(w)
+    );
+    POOL[lang][mode] = list;
+    list.forEach(w => DICT[lang].add(w));
+  }
+  strip(pack.extra || '').split(/\s+/).forEach(w => {
+    if (/^[a-z]+$/.test(w) && w.length >= 4 && w.length <= 8) DICT[lang].add(w);
+  });
+}
+
+/* ---------- ulozenie ---------- */
+/* slovnik na overenie tipu: 200k slov vedla stranky, dotiahne sa na pozadi */
+const BIGFILE = { sk:'sk.txt', vych:'sk.txt', en:'en.txt' };
+const BIG = {};
+const bigState = {};
+function loadBig(lang){
+  const f = BIGFILE[lang];
+  if (!f || bigState[f]) return;
+  bigState[f] = 'loading';
+  fetch(f).then(r => r.ok ? r.text() : Promise.reject(r.status))
+    .then(t => { BIG[f] = new Set(t.split('\n').filter(Boolean)); bigState[f] = 'ok'; })
+    .catch(() => { bigState[f] = 'fail'; });
+}
+function known(lang, w){
+  if (DICT[lang].has(w)) return true;
+  const f = BIGFILE[lang];
+  return !!(BIG[f] && BIG[f].has(w));
+}
+
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('slovo.'+k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('slovo.'+k, JSON.stringify(v)); } catch(e){} }
+};
+let settings = Object.assign({ lang:'sk', mode:'bezne', len:5, dict:true, theme:null }, store.get('settings', {}));
+let stats = Object.assign({ played:0, wins:0, streak:0, best:0, dist:{} }, store.get('stats', {}));
+let used = store.get('used', {});
+const saveSettings = () => store.set('settings', settings);
+if (!settings.v){ settings.dict = true; settings.v = 2; saveSettings(); }
+
+if (settings.theme) document.documentElement.setAttribute('data-theme', settings.theme);
+
+/* ---------- stav hry ---------- */
+let G = null;
+
+function availableLengths(lang, mode){
+  const counts = {};
+  (POOL[lang][mode]||[]).forEach(w => counts[w.length] = (counts[w.length]||0)+1);
+  return LENGTHS.filter(n => counts[n] > 0);
+}
+
+function pickWord(lang, mode, len){
+  const key = lang+':'+mode+':'+len;
+  const pool = (POOL[lang][mode]||[]).filter(w => w.length === len);
+  if (!pool.length) return null;
+  let seen = used[key] || [];
+  let left = pool.filter(w => seen.indexOf(w) < 0);
+  let wrapped = false;
+  if (!left.length){ seen = []; left = pool.slice(); wrapped = true; }
+  const word = left[Math.floor(Math.random()*left.length)];
+  seen = seen.concat([word]);
+  used[key] = seen; store.set('used', used);
+  return { word, wrapped, left: pool.length - seen.length, total: pool.length };
+}
+
+function newGame(opts){
+  opts = opts || {};
+  const lang = settings.lang, mode = settings.mode;
+  loadBig(lang);
+  const avail = availableLengths(lang, mode);
+  if (!avail.length) return;
+  let len = settings.len;
+  if (len === 'random' || avail.indexOf(len) < 0) len = avail[Math.floor(Math.random()*avail.length)];
+  const pick = pickWord(lang, mode, len);
+  if (!pick) return;
+  G = {
+    lang, mode, len,
+    answer: pick.word,
+    rows: TRIES[len],
+    guesses: [],
+    current: '',
+    status: 'play',
+    letters: {},
+    left: pick.left,
+    total: pick.total
+  };
+  if (pick.wrapped && !opts.silent) toast('Balík slov sa minul, začínam odznova');
+  render();
+  renderKb();
+  $('endPanel').hidden = true;
+  updateCtx();
+}
+
+/* ---------- vyhodnotenie tipu ---------- */
+function score(guess, answer){
+  const res = new Array(guess.length).fill('no');
+  const rest = {};
+  for (let i=0;i<answer.length;i++){
+    if (guess[i] === answer[i]) res[i] = 'ok';
+    else rest[answer[i]] = (rest[answer[i]]||0)+1;
+  }
+  for (let i=0;i<guess.length;i++){
+    if (res[i] === 'ok') continue;
+    const c = guess[i];
+    if (rest[c] > 0){ res[i] = 'near'; rest[c]--; }
+  }
+  return res;
+}
+const RANK = { no:0, near:1, ok:2 };
+
+/* ---------- vykreslenie ---------- */
+function render(){
+  const b = $('board');
+  b.style.setProperty('--cols', G.len);
+  b.innerHTML = '';
+  for (let r=0; r<G.rows; r++){
+    const row = document.createElement('div');
+    row.className = 'row'; row.dataset.r = r;
+    const guess = G.guesses[r];
+    for (let c=0; c<G.len; c++){
+      const t = document.createElement('div');
+      t.className = 'tile';
+      if (guess){
+        t.textContent = guess.word[c];
+        t.classList.add(guess.res[c]);
+      } else if (r === G.guesses.length && c < G.current.length){
+        t.textContent = G.current[c];
+        t.classList.add('filled');
+      }
+      row.appendChild(t);
+    }
+    b.appendChild(row);
+  }
+}
+
+function renderKb(){
+  const rows = KBROWS[PACKS[G.lang].kb];
+  const kb = $('kb');
+  kb.innerHTML = '';
+  rows.forEach((chars, i) => {
+    const row = document.createElement('div');
+    row.className = 'kbrow';
+    if (i === 2){
+      const e = document.createElement('button');
+      e.className = 'key wide'; e.textContent = 'Enter'; e.dataset.k = 'enter';
+      row.appendChild(e);
+    }
+    chars.split('').forEach(ch => {
+      const k = document.createElement('button');
+      k.className = 'key'; k.textContent = ch; k.dataset.k = ch;
+      if (G.letters[ch]) k.classList.add(G.letters[ch]);
+      row.appendChild(k);
+    });
+    if (i === 2){
+      const d = document.createElement('button');
+      d.className = 'key wide'; d.dataset.k = 'back';
+      d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 6H9l-5 6 5 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/><path d="M15 10l-4 4M11 10l4 4"/></svg>';
+      row.appendChild(d);
+    }
+    kb.appendChild(row);
+  });
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function updateCtx(){
+  const p = PACKS[G.lang];
+  $('ctxLabel').textContent = p.label + ' · ' + p.modes[G.mode].label + ' · ' + G.len + ' písmen';
+  $('poolInfo').textContent = 'V tomto balíku ešte nepoužitých slov: ' + G.left + ' z ' + G.total;
+}
+
+/* ---------- vstup ---------- */
+function typeLetter(ch){
+  if (G.status !== 'play' || G.current.length >= G.len) return;
+  G.current += ch;
+  const row = $('board').children[G.guesses.length];
+  const tile = row.children[G.current.length-1];
+  tile.textContent = ch; tile.classList.add('filled','pop');
+  setTimeout(() => tile.classList.remove('pop'), 120);
+}
+function backspace(){
+  if (G.status !== 'play' || !G.current.length) return;
+  const row = $('board').children[G.guesses.length];
+  const tile = row.children[G.current.length-1];
+  tile.textContent = ''; tile.classList.remove('filled');
+  G.current = G.current.slice(0,-1);
+}
+function submit(){
+  if (G.status !== 'play') return;
+  const row = $('board').children[G.guesses.length];
+  if (G.current.length < G.len){ shake(row, 'Málo písmen'); return; }
+  if (settings.dict && !known(G.lang, G.current)){
+    shake(row, bigState[BIGFILE[G.lang]] === 'loading' ? 'Slovník sa ešte načítava, skús o chvíľu' : 'Toto slovo nepoznám');
+    return;
+  }
+  const guess = G.current, res = score(guess, G.answer);
+  G.guesses.push({ word: guess, res });
+  G.current = '';
+  const won = res.every(r => r === 'ok');
+  const done = won || G.guesses.length >= G.rows;
+  if (done) G.status = won ? 'won' : 'lost';
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = reduced ? 0 : 260;
+  for (let i=0;i<G.len;i++){
+    const tile = row.children[i];
+    if (!reduced){ tile.style.animationDelay = (i*step)+'ms'; tile.classList.add('flip'); }
+    setTimeout(() => {
+      tile.classList.remove('filled');
+      tile.classList.add(res[i]);
+    }, reduced ? 0 : i*step + 250);
+  }
+  setTimeout(() => {
+    for (let i=0;i<G.len;i++){
+      const c = guess[i];
+      if (!G.letters[c] || RANK[res[i]] > RANK[G.letters[c]]) G.letters[c] = res[i];
+    }
+    renderKb();
+    if (won && !reduced){
+      for (let i=0;i<G.len;i++){
+        const tile = row.children[i];
+        tile.style.animationDelay = (i*80)+'ms';
+        tile.classList.remove('flip'); tile.classList.add('jump');
+      }
+    }
+    if (done) finish(won);
+  }, reduced ? 10 : G.len*step + 160);
+}
+function shake(row, msg){
+  row.classList.add('shake');
+  setTimeout(() => row.classList.remove('shake'), 520);
+  toast(msg);
+}
+
+/* ---------- koniec hry ---------- */
+function finish(won){
+  stats.played++;
+  if (won){
+    stats.wins++;
+    stats.streak++;
+    stats.best = Math.max(stats.best, stats.streak);
+    stats.dist[G.guesses.length] = (stats.dist[G.guesses.length]||0)+1;
+  } else {
+    stats.streak = 0;
+  }
+  store.set('stats', stats);
+  const p = $('endPanel');
+  p.hidden = false;
+  p.innerHTML =
+    '<div class="word">' + G.answer + '</div>' +
+    '<div class="note">' + (won
+      ? 'Trafené na ' + G.guesses.length + '. pokus.'
+      : 'Nevyšlo. Séria výhier sa vynulovala.') + '</div>' +
+    '<div class="btnrow">' +
+      '<button class="btn primary" id="btnNext">Ďalšie slovo</button>' +
+      '<button class="btn" id="btnShare">Skopírovať výsledok</button>' +
+    '</div>';
+  $('btnNext').onclick = () => newGame();
+  $('btnShare').onclick = shareResult;
+  updateCtx();
+}
+
+function shareResult(){
+  const mark = { ok:'🟩', near:'🟨', no:'⬛' };
+  const head = 'Slovo · ' + PACKS[G.lang].label + ' · ' + PACKS[G.lang].modes[G.mode].label +
+    ' · ' + G.len + ' písmen · ' + (G.status === 'won' ? G.guesses.length : 'X') + '/' + G.rows;
+  const grid = G.guesses.map(g => g.res.map(r => mark[r]).join('')).join('\n');
+  const text = head + '\n' + grid;
+  const done = () => toast('Skopírované');
+  try {
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  } catch(e){ fallbackCopy(text, done); }
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch(e){ toast('Kopírovanie sa nepodarilo'); }
+  ta.remove();
+}
+
+/* ---------- nastavenia ---------- */
+function chip(label, pressed, onClick, cls){
+  const b = document.createElement('button');
+  b.className = 'chip' + (cls ? ' '+cls : '');
+  b.textContent = label;
+  b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  b.onclick = onClick;
+  return b;
+}
+function renderSettings(){
+  const lc = $('langChips'); lc.innerHTML = '';
+  for (const [k, p] of Object.entries(PACKS)){
+    lc.appendChild(chip(p.label, settings.lang === k, () => {
+      settings.lang = k;
+      if (!PACKS[k].modes[settings.mode]) settings.mode = Object.keys(PACKS[k].modes)[0];
+      saveSettings(); renderSettings(); newGame();
+    }));
+  }
+  const mc = $('modeChips'); mc.innerHTML = '';
+  for (const [k, m] of Object.entries(PACKS[settings.lang].modes)){
+    mc.appendChild(chip(m.label, settings.mode === k, () => {
+      settings.mode = k; saveSettings(); renderSettings(); newGame();
+    }));
+  }
+  const avail = availableLengths(settings.lang, settings.mode);
+  const xc = $('lenChips'); xc.innerHTML = '';
+  LENGTHS.forEach(n => {
+    const c = chip(String(n), settings.len === n, () => {
+      settings.len = n; saveSettings(); renderSettings(); newGame();
+    }, 'len');
+    if (avail.indexOf(n) < 0){ c.disabled = true; c.style.opacity = .35; c.onclick = null; }
+    xc.appendChild(c);
+  });
+  xc.appendChild(chip('Náhodne', settings.len === 'random', () => {
+    settings.len = 'random'; saveSettings(); renderSettings(); newGame();
+  }, 'len'));
+  $('dictChk').checked = !!settings.dict;
+}
+
+function renderStats(){
+  const pct = stats.played ? Math.round(stats.wins / stats.played * 100) : 0;
+  const max = Math.max(1, ...Object.values(stats.dist));
+  let rows = '';
+  for (let i=1;i<=8;i++){
+    const v = stats.dist[i] || 0;
+    if (!v && i > 6) continue;
+    const hl = (G && G.status === 'won' && G.guesses.length === i) ? ' hl' : '';
+    rows += '<div class="distrow"><span>'+i+'</span><div class="bar'+hl+'" style="width:'+
+      Math.max(8, Math.round(v/max*100))+'%">'+v+'</div></div>';
+  }
+  $('statsPanel').innerHTML =
+    '<div class="stats">' +
+      '<div class="stat"><b>'+stats.played+'</b><span>odohraných</span></div>' +
+      '<div class="stat"><b>'+pct+'%</b><span>úspešnosť</span></div>' +
+      '<div class="stat"><b>'+stats.streak+'</b><span>séria</span></div>' +
+      '<div class="stat"><b>'+stats.best+'</b><span>najdlhšia séria</span></div>' +
+    '</div><div class="dist">'+rows+'</div>';
+}
+
+$('helpPanel').innerHTML =
+  '<p>Hádaj skryté slovo. Po každom tipe sa políčka prefarbia:</p>' +
+  '<div class="ex"><div class="tile ok">s</div><div class="tile">l</div><div class="tile">o</div><div class="tile">v</div><div class="tile">o</div></div>' +
+  '<p><b>Zelená</b> – písmeno sedí aj na pozícii. <b>Žltá</b> – písmeno v slove je, ale inde. <b>Sivá</b> – v slove nie je.</p>' +
+  '<p>Diakritika sa ignoruje — slová aj tipy sa píšu bez nej, stačí základná abeceda. Jazyk, mód a dĺžku prepneš v nastaveniach. V rámci balíka sa slovo nezopakuje, kým sa neminú všetky. Tipovať sa dajú len slová zo slovníka: slovenský má 196-tisíc tvarov, anglický 147-tisíc, východniarčina berie aj spisovnú slovenčinu. Kto chce hádať čokoľvek, vypne si to v nastaveniach.</p>' +
+  '<p>Počet pokusov: 6 pre 4 a 5 písmen, 7 pre 6 a 7 písmen, 8 pre osempísmenové slová.</p>';
+
+/* ---------- ovladanie ---------- */
+function togglePanel(id, btn){
+  const el = $(id), willShow = el.hidden;
+  ['setPanel','statsPanel','helpPanel'].forEach(x => $(x).hidden = true);
+  ['btnSet','btnStats','btnHelp'].forEach(x => $(x).setAttribute('aria-pressed','false'));
+  if (willShow){
+    if (id === 'statsPanel') renderStats();
+    el.hidden = false; btn.setAttribute('aria-pressed','true');
+  }
+}
+$('btnSet').onclick = e => togglePanel('setPanel', e.currentTarget);
+$('btnStats').onclick = e => togglePanel('statsPanel', e.currentTarget);
+$('btnHelp').onclick = e => togglePanel('helpPanel', e.currentTarget);
+$('btnTheme').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  settings.theme = dark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', settings.theme);
+  saveSettings();
+};
+$('dictChk').onchange = e => { settings.dict = e.target.checked; saveSettings(); };
+$('btnReset').onclick = () => {
+  used = {}; store.set('used', used);
+  toast('Použité slová vynulované');
+  newGame({ silent:true });
+};
+$('kb').addEventListener('click', e => {
+  const k = e.target.closest('.key');
+  if (!k) return;
+  const v = k.dataset.k;
+  if (v === 'enter') submit();
+  else if (v === 'back') backspace();
+  else typeLetter(v);
+});
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Enter'){ e.preventDefault(); submit(); return; }
+  if (e.key === 'Backspace'){ e.preventDefault(); backspace(); return; }
+  const ch = strip(e.key);
+  if (ch.length === 1 && ch >= 'a' && ch <= 'z'){ e.preventDefault(); typeLetter(ch); }
+});
+
+/* ---------- start ---------- */
+function boot(saved){
+  renderSettings();
+  if (saved && saved.G && saved.G.status === 'play'){
+    G = saved.G;
+    render(); renderKb(); updateCtx();
+  } else {
+    newGame({ silent:true });
+  }
+}
+if (window.claude && window.claude.hot){
+  window.claude.hot.snapshot(() => ({ G }));
+  window.claude.hot.ready ? window.claude.hot.ready(boot) : boot(window.claude.hot.data);
+} else {
+  boot(null);
+}
+</script>
