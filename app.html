@@ -40,6 +40,7 @@
 html,body{height:100%}
 body{
   margin:0;background:var(--bg);color:var(--fg);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   font-family:var(--ff-ui);font-size:15px;line-height:1.45;
   -webkit-font-smoothing:antialiased;
 }
@@ -96,13 +97,15 @@ header{display:flex;align-items:center;gap:10px}
   width:min(100%,calc(var(--cols) * 64px + (var(--cols) - 1) * 6px));}
 .row{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:6px}
 .tile{
-  aspect-ratio:1;display:grid;place-items:center;border-radius:8px;
+  aspect-ratio:1;touch-action:manipulation;display:grid;place-items:center;border-radius:8px;
   border:2px solid var(--line);background:transparent;
   font-family:var(--ff-tile);font-weight:600;text-transform:uppercase;
   font-size:min(1.8rem,calc(34vw / var(--cols)));
   user-select:none;
 }
 .tile.filled{border-color:var(--muted)}
+.row.active .tile{cursor:pointer}
+.tile.cur{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .tile.ok{background:var(--ok);border-color:var(--ok);color:var(--ok-fg)}
 .tile.near{background:var(--near);border-color:var(--near);color:var(--near-fg)}
 .tile.no{background:var(--no);border-color:var(--no);color:var(--no-fg)}
@@ -118,10 +121,17 @@ header{display:flex;align-items:center;gap:10px}
   .tile.pop,.tile.flip,.tile.jump,.row.shake{animation:none}
 }
 
-.kb{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.actionbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:auto}
+.actionbar .info{color:var(--muted);font-size:.72rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hintbtn{display:inline-flex;align-items:center;gap:6px;flex:none;border:1px solid var(--line);
+  background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 13px;font:inherit;
+  font-size:.8rem;font-weight:600;cursor:pointer;touch-action:manipulation}
+.hintbtn:hover{background:var(--surface-2)}
+.hintbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.kb{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .kbrow{display:flex;gap:5px;justify-content:center}
 .key{
-  flex:1 1 0;min-width:0;height:48px;border-radius:7px;border:0;
+  flex:1 1 0;touch-action:manipulation;min-width:0;height:48px;border-radius:7px;border:0;
   background:var(--surface-2);color:var(--fg);font:inherit;font-weight:600;
   font-size:.9rem;text-transform:uppercase;cursor:pointer;
   display:grid;place-items:center;padding:0;
@@ -201,8 +211,14 @@ footer{color:var(--muted);font-size:.72rem;text-align:center;padding-bottom:4px}
 
   <section class="panel endcard" id="endPanel" hidden></section>
 
+  <div class="actionbar">
+    <span class="info" id="poolInfo"></span>
+    <button class="hintbtn" id="btnHint" title="Doplní písmená, ktoré už vieš isto">
+      <svg viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4M4 19h4"/><path d="M13 3l2.4 6.6L22 12l-6.6 2.4L13 21l-2.4-6.6L4 12l6.6-2.4L13 3Z"/></svg>
+      Doplniť
+    </button>
+  </div>
   <div class="kb" id="kb"></div>
-  <footer id="poolInfo"></footer>
 </div>
 
 <script>
@@ -1890,7 +1906,8 @@ function newGame(opts){
     answer: pick.word,
     rows: TRIES[len],
     guesses: [],
-    current: '',
+    cells: new Array(len).fill(''),
+    cursor: 0,
     status: 'play',
     letters: {},
     left: pick.left,
@@ -1928,6 +1945,7 @@ function render(){
   for (let r=0; r<G.rows; r++){
     const row = document.createElement('div');
     row.className = 'row'; row.dataset.r = r;
+    if (r === G.guesses.length && G.status === 'play') row.classList.add('active');
     const guess = G.guesses[r];
     for (let c=0; c<G.len; c++){
       const t = document.createElement('div');
@@ -1935,9 +1953,9 @@ function render(){
       if (guess){
         t.textContent = guess.word[c];
         t.classList.add(guess.res[c]);
-      } else if (r === G.guesses.length && c < G.current.length){
-        t.textContent = G.current[c];
-        t.classList.add('filled');
+      } else if (r === G.guesses.length){
+        if (G.cells[c]){ t.textContent = G.cells[c]; t.classList.add('filled'); }
+        if (c === G.cursor && G.status === 'play') t.classList.add('cur');
       }
       row.appendChild(t);
     }
@@ -1988,32 +2006,75 @@ function updateCtx(){
 }
 
 /* ---------- vstup ---------- */
-function typeLetter(ch){
-  if (G.status !== 'play' || G.current.length >= G.len) return;
-  G.current += ch;
-  const row = $('board').children[G.guesses.length];
-  const tile = row.children[G.current.length-1];
+function curRow(){ return $('board').children[G.guesses.length]; }
+function paintCursor(){
+  const row = curRow();
+  if (!row) return;
+  for (let i=0;i<G.len;i++)
+    row.children[i].classList.toggle('cur', i === G.cursor && G.status === 'play');
+}
+/* dalsie prazdne policko od pozicie `from`, s pretocenim na zaciatok */
+function nextEmpty(from){
+  for (let i=from;i<G.len;i++) if (!G.cells[i]) return i;
+  for (let i=0;i<from && i<G.len;i++) if (!G.cells[i]) return i;
+  return G.len;
+}
+function putLetter(i, ch){
+  G.cells[i] = ch;
+  const tile = curRow().children[i];
   tile.textContent = ch; tile.classList.add('filled','pop');
   setTimeout(() => tile.classList.remove('pop'), 120);
 }
+function typeLetter(ch){
+  if (G.status !== 'play' || G.cursor >= G.len) return;
+  const i = G.cursor;
+  putLetter(i, ch);
+  G.cursor = nextEmpty(i + 1);
+  paintCursor();
+}
 function backspace(){
-  if (G.status !== 'play' || !G.current.length) return;
-  const row = $('board').children[G.guesses.length];
-  const tile = row.children[G.current.length-1];
+  if (G.status !== 'play') return;
+  let i = G.cursor;
+  if (i >= G.len || !G.cells[i]){
+    let j = Math.min(i, G.len) - 1;
+    while (j >= 0 && !G.cells[j]) j--;
+    if (j < 0) return;
+    i = j;
+  }
+  G.cells[i] = '';
+  const tile = curRow().children[i];
   tile.textContent = ''; tile.classList.remove('filled');
-  G.current = G.current.slice(0,-1);
+  G.cursor = i;
+  paintCursor();
+}
+function moveCursor(step){
+  if (G.status !== 'play') return;
+  let i = Math.min(G.cursor, G.len - 1) + step;
+  if (i < 0) i = G.len - 1;
+  if (i >= G.len) i = 0;
+  G.cursor = i;
+  paintCursor();
+}
+/* pismena, ktore uz vieme isto: zelene z predchadzajucich tipov */
+function knownAt(){
+  const k = new Array(G.len).fill('');
+  G.guesses.forEach(g => g.res.forEach((r, i) => { if (r === 'ok') k[i] = g.word[i]; }));
+  return k;
 }
 function submit(){
   if (G.status !== 'play') return;
-  const row = $('board').children[G.guesses.length];
-  if (G.current.length < G.len){ shake(row, 'Málo písmen'); return; }
-  if (settings.dict && !known(G.lang, G.current)){
+  const row = curRow();
+  if (G.cells.some(c => !c)){ shake(row, 'Doplň všetky písmená'); return; }
+  const guess = G.cells.join('');
+  if (settings.dict && !known(G.lang, guess)){
     shake(row, bigState[BIGFILE[G.lang]] === 'loading' ? 'Slovník sa ešte načítava, skús o chvíľu' : 'Toto slovo nepoznám');
     return;
   }
-  const guess = G.current, res = score(guess, G.answer);
+  const res = score(guess, G.answer);
   G.guesses.push({ word: guess, res });
-  G.current = '';
+  G.cells = new Array(G.len).fill('');
+  G.cursor = 0;
+  row.classList.remove('active');
   const won = res.every(r => r === 'ok');
   const done = won || G.guesses.length >= G.rows;
   if (done) G.status = won ? 'won' : 'lost';
@@ -2024,7 +2085,7 @@ function submit(){
     const tile = row.children[i];
     if (!reduced){ tile.style.animationDelay = (i*step)+'ms'; tile.classList.add('flip'); }
     setTimeout(() => {
-      tile.classList.remove('filled');
+      tile.classList.remove('filled','cur');
       tile.classList.add(res[i]);
     }, reduced ? 0 : i*step + 250);
   }
@@ -2041,7 +2102,7 @@ function submit(){
         tile.classList.remove('flip'); tile.classList.add('jump');
       }
     }
-    if (done) finish(won);
+    if (done) finish(won); else render();
   }, reduced ? 10 : G.len*step + 160);
 }
 function shake(row, msg){
@@ -2160,6 +2221,7 @@ $('helpPanel').innerHTML =
   '<div class="ex"><div class="tile ok">s</div><div class="tile">l</div><div class="tile">o</div><div class="tile">v</div><div class="tile">o</div></div>' +
   '<p><b>Zelená</b> – písmeno sedí aj na pozícii. <b>Žltá</b> – písmeno v slove je, ale inde. <b>Sivá</b> – v slove nie je.</p>' +
   '<p>Diakritika sa ignoruje — slová aj tipy sa píšu bez nej, stačí základná abeceda. Jazyk, mód a dĺžku prepneš v nastaveniach. V rámci balíka sa slovo nezopakuje, kým sa neminú všetky. Tipovať sa dajú len slová zo slovníka: slovenský má 196-tisíc tvarov, anglický 147-tisíc, východniarčina berie aj spisovnú slovenčinu. Kto chce hádať čokoľvek, vypne si to v nastaveniach.</p>' +
+  '<p>Písať sa dá kamkoľvek: ťukni na políčko a píše sa odtiaľ, šípky posúvajú kurzor. Tlačidlo <b>Doplniť</b> dosadí písmená, ktoré už máš isté (zelené), tak ako v krížovke.</p>' +
   '<p>Počet pokusov: 6 pre 4 a 5 písmen, 7 pre 6 a 7 písmen, 8 pre osempísmenové slová.</p>';
 
 /* ---------- ovladanie ---------- */
@@ -2188,6 +2250,23 @@ $('btnReset').onclick = () => {
   toast('Použité slová vynulované');
   newGame({ silent:true });
 };
+$('board').addEventListener('click', e => {
+  if (!G || G.status !== 'play') return;
+  const tile = e.target.closest('.tile');
+  if (!tile || tile.parentElement !== curRow()) return;
+  G.cursor = Array.prototype.indexOf.call(tile.parentElement.children, tile);
+  paintCursor();
+});
+$('btnHint').onclick = () => {
+  if (!G || G.status !== 'play') return;
+  const k = knownAt();
+  if (!k.some(Boolean)){ toast('Zatiaľ nevieme ani jedno písmeno'); return; }
+  let n = 0;
+  for (let i=0;i<G.len;i++) if (k[i] && G.cells[i] !== k[i]){ putLetter(i, k[i]); n++; }
+  G.cursor = nextEmpty(0);
+  paintCursor();
+  toast(n ? 'Doplnené písmená: ' + n : 'Už je doplnené');
+};
 $('kb').addEventListener('click', e => {
   const k = e.target.closest('.key');
   if (!k) return;
@@ -2200,6 +2279,8 @@ document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Enter'){ e.preventDefault(); submit(); return; }
   if (e.key === 'Backspace'){ e.preventDefault(); backspace(); return; }
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); moveCursor(-1); return; }
+  if (e.key === 'ArrowRight'){ e.preventDefault(); moveCursor(1); return; }
   const ch = strip(e.key);
   if (ch.length === 1 && ch >= 'a' && ch <= 'z'){ e.preventDefault(); typeLetter(ch); }
 });
@@ -2207,7 +2288,7 @@ document.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 function boot(saved){
   renderSettings();
-  if (saved && saved.G && saved.G.status === 'play'){
+  if (saved && saved.G && saved.G.status === 'play' && Array.isArray(saved.G.cells)){
     G = saved.G;
     render(); renderKb(); updateCtx();
   } else {
